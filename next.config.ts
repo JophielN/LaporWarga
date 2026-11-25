@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
+// cacheComponents sengaja dimatikan: halaman LaporWarga hampir semuanya
+// bergantung pada sesi login dan data terbaru, jadi dirender per request.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

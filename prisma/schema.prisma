@@ -1,0 +1,251 @@
+// Skema database LaporWarga — 13 tabel (lihat PRD bagian "Skema database").
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AreaType {
+  KECAMATAN
+  KELURAHAN
+  RW
+}
+
+enum PhotoKind {
+  LAPORAN
+  BUKTI_SELESAI
+}
+
+// 1. roles
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique // warga | petugas | admin
+  label String
+  users User[]
+
+  @@map("roles")
+}
+
+// 2. users
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  phone        String?
+  passwordHash String   @map("password_hash")
+  roleId       Int      @map("role_id")
+  areaId       Int?     @map("area_id")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  role            Role            @relation(fields: [roleId], references: [id])
+  area            Area?           @relation(fields: [areaId], references: [id])
+  reports         Report[]        @relation("ReportAuthor")
+  assignedReports Report[]        @relation("ReportAssignee")
+  photos          ReportPhoto[]
+  statusChanges   StatusHistory[]
+  comments        Comment[]
+  upvotes         Upvote[]
+  ratings         Rating[]
+  notifications   Notification[]
+
+  @@index([roleId])
+  @@map("users")
+}
+
+// 3. areas (kecamatan > kelurahan > RW)
+model Area {
+  id       Int      @id @default(autoincrement())
+  name     String
+  type     AreaType
+  parentId Int?     @map("parent_id")
+
+  parent   Area?    @relation("AreaTree", fields: [parentId], references: [id])
+  children Area[]   @relation("AreaTree")
+  users    User[]
+  reports  Report[]
+
+  @@index([parentId])
+  @@map("areas")
+}
+
+// 4. agencies (dinas / unit penanganan)
+model Agency {
+  id         Int        @id @default(autoincrement())
+  name       String     @unique
+  contact    String?
+  categories Category[]
+
+  @@map("agencies")
+}
+
+// 5. categories
+model Category {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  slug        String  @unique
+  icon        String?
+  description String?
+  agencyId    Int?    @map("agency_id")
+  slaHours    Int     @default(48) @map("sla_jam")
+  isSensitive Boolean @default(false) @map("is_sensitive")
+  isActive    Boolean @default(true) @map("is_active")
+
+  agency  Agency?  @relation(fields: [agencyId], references: [id])
+  reports Report[]
+
+  @@map("categories")
+}
+
+// 6. report_statuses
+model ReportStatus {
+  id    Int    @id @default(autoincrement())
+  code  String @unique // DITERIMA | DIVERIFIKASI | DIPROSES | SELESAI | DITOLAK
+  name  String
+  order Int    @map("urutan")
+
+  reports     Report[]
+  historyFrom StatusHistory[] @relation("FromStatus")
+  historyTo   StatusHistory[] @relation("ToStatus")
+
+  @@map("report_statuses")
+}
+
+// 7. reports
+model Report {
+  id           Int      @id @default(autoincrement())
+  ticketCode   String   @unique @map("kode_tiket")
+  userId       Int      @map("user_id")
+  categoryId   Int      @map("category_id")
+  areaId       Int?     @map("area_id")
+  statusId     Int      @map("status_id")
+  assignedToId Int?     @map("assigned_to")
+  title        String   @map("judul")
+  description  String   @map("deskripsi")
+  latitude     Decimal? @db.Decimal(10, 7)
+  longitude    Decimal? @db.Decimal(10, 7)
+  address      String?  @map("alamat")
+  isAnonymous  Boolean  @default(false) @map("is_anonim")
+  isPublic     Boolean  @default(true) @map("is_publik")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user          User            @relation("ReportAuthor", fields: [userId], references: [id])
+  assignedTo    User?           @relation("ReportAssignee", fields: [assignedToId], references: [id])
+  category      Category        @relation(fields: [categoryId], references: [id])
+  area          Area?           @relation(fields: [areaId], references: [id])
+  status        ReportStatus    @relation(fields: [statusId], references: [id])
+  photos        ReportPhoto[]
+  history       StatusHistory[]
+  comments      Comment[]
+  upvotes       Upvote[]
+  rating        Rating?
+  notifications Notification[]
+
+  @@index([userId])
+  @@index([statusId])
+  @@index([categoryId])
+  @@index([areaId])
+  @@index([createdAt])
+  @@map("reports")
+}
+
+// 8. report_photos
+model ReportPhoto {
+  id           Int       @id @default(autoincrement())
+  reportId     Int       @map("report_id")
+  url          String
+  kind         PhotoKind @default(LAPORAN) @map("jenis")
+  uploadedById Int       @map("uploaded_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  report     Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  uploadedBy User   @relation(fields: [uploadedById], references: [id])
+
+  @@index([reportId])
+  @@map("report_photos")
+}
+
+// 9. status_histories
+model StatusHistory {
+  id           Int      @id @default(autoincrement())
+  reportId     Int      @map("report_id")
+  fromStatusId Int?     @map("status_lama_id")
+  toStatusId   Int      @map("status_baru_id")
+  changedById  Int      @map("changed_by")
+  note         String?  @map("catatan")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  report     Report        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  fromStatus ReportStatus? @relation("FromStatus", fields: [fromStatusId], references: [id])
+  toStatus   ReportStatus  @relation("ToStatus", fields: [toStatusId], references: [id])
+  changedBy  User          @relation(fields: [changedById], references: [id])
+
+  @@index([reportId])
+  @@map("status_histories")
+}
+
+// 10. comments
+model Comment {
+  id        Int      @id @default(autoincrement())
+  reportId  Int      @map("report_id")
+  userId    Int      @map("user_id")
+  body      String   @map("isi")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@index([reportId])
+  @@map("comments")
+}
+
+// 11. upvotes
+model Upvote {
+  reportId  Int      @map("report_id")
+  userId    Int      @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@id([reportId, userId])
+  @@map("upvotes")
+}
+
+// 12. ratings
+model Rating {
+  id        Int      @id @default(autoincrement())
+  reportId  Int      @unique @map("report_id")
+  userId    Int      @map("user_id")
+  score     Int      @map("nilai") // 1–5
+  review    String?  @map("ulasan")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("ratings")
+}
+
+// 13. notifications
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  reportId  Int?     @map("report_id")
+  title     String   @map("judul")
+  body      String   @map("isi")
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  report Report? @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
