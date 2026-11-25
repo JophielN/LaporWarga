@@ -44,6 +44,9 @@ Semua memakai password `laporwarga123`:
 | `npm run db:migrate` | Buat/terapkan migrasi dari `prisma/schema.prisma` |
 | `npm run db:seed` | Isi data awal |
 | `npm run db:studio` | Lihat isi database di browser |
+| `npm run db:init` | Isi data dasar (peran, status, kategori awal) tanpa menghapus apa pun |
+| `npm run admin:create` | Buat akun admin pertama (aman untuk produksi) |
+| `npm run start:prod` | Terapkan migrasi lalu jalankan server produksi |
 | `npm run typecheck` / `npm run lint` | Pemeriksaan kode |
 
 ## Struktur
@@ -79,33 +82,89 @@ Brevo, Mailgun, atau Gmail SMTP dengan App Password. Tanpa SMTP, email hanya dic
 
 ## Deploy
 
-Aplikasi ini butuh: Node.js 20+, PostgreSQL, dan **penyimpanan file yang permanen** untuk foto.
+Aplikasi dikemas sebagai **Docker image** (`Dockerfile`), jadi langkahnya sama di Railway, Render, maupun VPS.
+Saat container mulai, `npm run start:prod` otomatis menerapkan migrasi database (`prisma migrate deploy`)
+lalu menjalankan server.
 
-> Foto saat ini disimpan di folder `storage/uploads`. Hosting serverless seperti Vercel
-> **tidak menyimpan file secara permanen**, jadi pilih salah satu:
-> 1. Server/VPS atau platform dengan disk permanen (Railway volume, Render disk, VPS biasa), atau
-> 2. Ganti penyimpanan ke Cloudinary / S3 — cukup ubah `src/lib/uploads.ts`.
+Yang dibutuhkan di mana pun:
 
-Langkah umum:
+| Kebutuhan | Keterangan |
+| --- | --- |
+| PostgreSQL | Database produksi (terpisah dari laptop) |
+| Disk permanen di `/data` | Tempat foto (`UPLOAD_DIR=/data/uploads`, sudah default di image) |
+| `DATABASE_URL` | Alamat database produksi |
+| `SESSION_SECRET` | String acak baru, minimal 32 karakter |
+| `APP_URL` | Alamat publik, mis. `https://lapor.domainmu.id` |
+| `SMTP_*`, `MAIL_FROM` | Opsional, untuk email notifikasi |
 
-1. Siapkan database PostgreSQL (Supabase, Neon, Railway, atau server sendiri).
-2. Isi environment variable di hosting: `DATABASE_URL`, `SESSION_SECRET` (string acak baru, minimal 32 karakter),
-   `APP_URL`, dan `SMTP_*` bila ingin email.
-3. Terapkan migrasi ke database produksi (jangan pakai `migrate dev` di produksi):
+Cek kesehatan: buka `/api/health` → harus `{"ok":true,"database":true,"uploads":true}`.
 
-   ```powershell
-   npx prisma migrate deploy
-   ```
+### Setelah deploy pertama (wajib, sekali saja)
 
-4. Build dan jalankan:
+Jalankan dari laptop dengan `DATABASE_URL` menunjuk ke database **produksi** (salin dari dashboard hosting):
 
-   ```powershell
-   npm run build
-   npm run start
-   ```
+```powershell
+$env:DATABASE_URL = "postgresql://...url-database-produksi..."
+npm run admin:create -- --email admin@domainmu.id --name "Nama Admin"
+Remove-Item Env:DATABASE_URL
+```
 
-5. Buat akun admin pertama. Jangan jalankan `db:seed` di produksi (seed menghapus data contoh dan
-   membuat akun dengan password yang tertulis di README). Cara aman: daftar lewat `/daftar`, lalu ubah
-   perannya jadi admin lewat `npm run db:studio` (kolom `role_id` di tabel `users`), atau minta
-   bantuan untuk membuat skrip admin pertama.
-6. Pastikan situs berjalan di **HTTPS** supaya bisa dipasang sebagai aplikasi (PWA) di HP.
+Skrip ini membuat peran, status, dinas, dan kategori awal (bila belum ada), lalu akun admin.
+Password ditanyakan di terminal dan tidak ditampilkan. Setelah itu masuk sebagai admin dan
+**tambahkan kecamatan & kelurahan** di menu Admin → Wilayah (warga butuh kelurahan untuk melapor).
+
+> Jangan jalankan `npm run db:seed` di produksi: seed menghapus laporan & wilayah lalu membuat akun uji.
+
+### Railway
+
+1. Push repo ke GitHub, lalu di Railway: **New Project → Deploy from GitHub repo**. Railway memakai `Dockerfile` otomatis.
+2. Tambah **PostgreSQL** ke project, lalu di service aplikasi isi variable
+   `DATABASE_URL = ${{Postgres.DATABASE_URL}}`, `SESSION_SECRET`, `APP_URL`.
+3. Di service aplikasi: **Add Volume** dengan mount path `/data`.
+   Image berjalan sebagai user non-root; bila `/api/health` menunjukkan `"uploads":false`,
+   tambahkan variable `RAILWAY_RUN_UID=0`.
+4. Settings → Networking → **Generate Domain** (atau pasang domain sendiri), isi `APP_URL` sesuai domain itu.
+5. Settings → Healthcheck path: `/api/health`.
+
+### Render
+
+1. **New → PostgreSQL** (catat *Internal Database URL*).
+2. **New → Web Service** dari repo GitHub, runtime **Docker**.
+3. Environment: `DATABASE_URL` (Internal URL tadi), `SESSION_SECRET`, `APP_URL`.
+4. **Disks → Add Disk**, mount path `/data`. Disk permanen hanya tersedia di instance berbayar;
+   di instance gratis foto akan hilang setiap deploy/restart.
+5. Health Check Path: `/api/health`.
+
+### VPS (Ubuntu + Docker)
+
+```bash
+git clone <repo> laporwarga && cd laporwarga
+cp .env.production.example .env.production   # lalu isi POSTGRES_PASSWORD, SESSION_SECRET, APP_URL
+docker compose --env-file .env.production up -d --build
+```
+
+`docker-compose.yml` menjalankan aplikasi + PostgreSQL 18 dengan volume permanen untuk database dan foto.
+Aplikasi hanya mendengar di `127.0.0.1:3000`; pasang HTTPS di depannya, misalnya dengan **Caddy**
+(`/etc/caddy/Caddyfile`):
+
+```
+lapor.domainmu.id {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+Buat admin pertama dari laptop lewat SSH tunnel (database hanya terbuka untuk localhost di VPS):
+
+```powershell
+ssh -N -L 5433:127.0.0.1:5433 user@ip-vps      # biarkan terminal ini terbuka
+```
+
+Di terminal lain, jalankan langkah *Setelah deploy pertama* di atas dengan
+`DATABASE_URL = "postgresql://laporwarga:<POSTGRES_PASSWORD>@localhost:5433/laporwarga?schema=public"`.
+
+Backup rutin: `docker compose exec db pg_dump -U laporwarga laporwarga > backup.sql` dan salin volume `uploads`.
+
+### Wajib HTTPS
+
+PWA (pasang ke layar utama) dan cookie login yang aman (`secure`) butuh HTTPS. Railway dan Render
+menyediakannya otomatis; di VPS lewat Caddy seperti di atas.

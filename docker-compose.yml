@@ -1,0 +1,41 @@
+# Untuk VPS: aplikasi + PostgreSQL dalam satu perintah.
+#   1. Salin .env.production.example menjadi .env.production lalu isi nilainya
+#   2. docker compose --env-file .env.production up -d --build
+#   3. Pasang HTTPS di depan port 3000 (lihat README, bagian VPS)
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: laporwarga
+      POSTGRES_USER: laporwarga
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env.production}
+    volumes:
+      - db-data:/var/lib/postgresql
+    # Hanya bisa diakses dari dalam VPS (untuk SSH tunnel saat membuat admin / backup)
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laporwarga -d laporwarga"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgresql://laporwarga:${POSTGRES_PASSWORD}@db:5432/laporwarga?schema=public
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  db-data:
+  uploads:

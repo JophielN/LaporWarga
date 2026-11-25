@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.gitignore
+storage
+src/generated
+.env
+.env.*
+!.env.example
+.agents
+.windsurf
+.claude
+skills-lock.json
+README.md
+Dockerfile
+docker-compose.yml
+*.log

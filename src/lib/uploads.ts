@@ -5,7 +5,10 @@ import path from "node:path";
 
 // Foto disimpan di luar folder public/ supaya tetap bisa disajikan saat production
 // (lewat route /api/uploads/[file]). Nanti bisa diganti Cloudinary/S3 cukup di file ini.
-export const UPLOAD_DIR = path.join(process.cwd(), "storage", "uploads");
+// Di server, arahkan UPLOAD_DIR ke disk/volume permanen (mis. /data/uploads).
+export const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.join(process.cwd(), "storage", "uploads");
 
 export const MAX_PHOTOS = 3;
 export const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;
