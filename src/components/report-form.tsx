@@ -10,6 +10,15 @@ type Category = { id: number; name: string; icon: string | null; description: st
 type Area = { id: number; name: string };
 type Photo = { file: File; url: string };
 
+/** "Kelurahan Mekarsari" / "Desa Mekarsari" / "Mekarsari" -> "mekarsari" */
+function normalizeArea(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/^(kelurahan|kel.|desa|ds.)s+/, "")
+    .replace(/s+/g, " ")
+    .trim();
+}
+
 const MAX_PHOTOS = 3;
 function FieldError({ msg }: { msg?: string }) {
   return msg ? <p className="mt-1.5 text-sm text-red-600">{msg}</p> : null;
@@ -44,6 +53,17 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
+  // Alamat & kelurahan diisi otomatis dari peta sampai warga mengubahnya sendiri.
+  const [addressTouched, setAddressTouched] = useState(false);
+  const [areaTouched, setAreaTouched] = useState(false);
+  const [geoBusy, setGeoBusy] = useState(false);
+  const [geoNote, setGeoNote] = useState<string | null>(null);
+  const [geoFailed, setGeoFailed] = useState(false);
+  const [geoRetry, setGeoRetry] = useState(0);
+  const locationRef = useRef(location);
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -87,23 +107,88 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
     });
   }
 
-  function useMyLocation() {
-    if (!navigator.geolocation) {
+  /** Ambil lokasi dari GPS. `auto` = dipanggil saat form dibuka (tidak menimpa pin yang sudah ditaruh). */
+  function locate(auto: boolean) {
+    if (!("geolocation" in navigator)) {
       setGpsMsg("Browser tidak mendukung GPS. Ketuk peta untuk menandai lokasi.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setGpsMsg("Lokasi otomatis hanya bisa di alamat HTTPS. Ketuk peta untuk menandai lokasi.");
       return;
     }
     setGpsMsg("Mencari lokasimu…");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (auto && locationRef.current) {
+          setGpsMsg(null); // warga sudah menaruh pin sendiri sebelum GPS menjawab
+          return;
+        }
         const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setLocation(p);
         setFlyTo(p);
-        setGpsMsg(`Lokasi ditemukan (akurasi ±${Math.round(pos.coords.accuracy)} m). Geser pin bila kurang tepat.`);
+        const acc = Math.round(pos.coords.accuracy);
+        setGpsMsg(
+          acc > 150
+            ? `Lokasi kira-kira ditemukan (akurasi ±${acc} m). Geser pin ke titik kejadian yang tepat.`
+            : `Lokasimu ditemukan (akurasi ±${acc} m). Geser pin bila kejadian ada di titik lain.`,
+        );
       },
-      () => setGpsMsg("Izin lokasi ditolak atau tidak tersedia. Ketuk peta untuk menandai lokasi."),
-      { enableHighAccuracy: true, timeout: 10000 },
+      (e) =>
+        setGpsMsg(
+          e.code === e.PERMISSION_DENIED
+            ? "Izin lokasi ditolak. Ketuk peta untuk menandai lokasi, atau izinkan lokasi di pengaturan browser."
+            : "Lokasi belum bisa didapat. Ketuk peta untuk menandai lokasi.",
+        ),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     );
   }
+
+  // Minta lokasi otomatis begitu form dibuka.
+  useEffect(() => {
+    const t = setTimeout(() => locate(true), 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Setiap pin berubah: cari alamat & kelurahan dari koordinat (ditunda sebentar saat pin digeser).
+  useEffect(() => {
+    if (!location) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      setGeoBusy(true);
+      setGeoFailed(false);
+      try {
+        const url = `/api/geocode/reverse?lat=${location.lat.toFixed(6)}&lng=${location.lng.toFixed(6)}`;
+        let res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok && res.status !== 400 && res.status !== 401) {
+          await new Promise((r) => setTimeout(r, 1500));
+          res = await fetch(url, { signal: ctrl.signal });
+        }
+        if (!res.ok) throw new Error();
+        const data = (await res.json()) as { address: string; areaCandidates: string[] };
+        if (!addressTouched && data.address) setAddress(data.address);
+        const wanted = data.areaCandidates.map(normalizeArea);
+        const match = areas.find((a) => wanted.includes(normalizeArea(a.name)));
+        if (!areaTouched) setAreaId(match ? String(match.id) : "");
+        setGeoNote(
+          match
+            ? `Alamat dan kelurahan diisi otomatis dari peta.`
+            : `Alamat diisi otomatis dari peta. Kelurahannya tidak ada di daftar, pilih yang paling dekat.`,
+        );
+      } catch {
+        if (!ctrl.signal.aborted) {
+          setGeoFailed(true);
+          setGeoNote("Alamat belum bisa dicari otomatis. Isi patokan secara manual, atau");
+        }
+      } finally {
+        if (!ctrl.signal.aborted) setGeoBusy(false);
+      }
+    }, 600);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [location, addressTouched, areaTouched, areas, geoRetry]);
 
   function validate() {
     const e: Record<string, string> = {};
@@ -234,7 +319,7 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
 
       <Section step={3} title="Di mana lokasinya?">
         <div className="mb-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={useMyLocation} className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-3.5 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">
+          <button type="button" onClick={() => locate(false)} className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-3.5 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
               <circle cx="12" cy="12" r="3" />
               <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
@@ -257,7 +342,7 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div data-error={!!err("areaId")}>
             <label htmlFor="areaId" className="mb-1.5 block text-sm font-medium text-neutral-800">Kelurahan</label>
-            <select id="areaId" value={areaId} onChange={(e) => setAreaId(e.target.value)} className={inputCls}>
+            <select id="areaId" value={areaId} onChange={(e) => { setAreaId(e.target.value); setAreaTouched(true); }} className={inputCls}>
               <option value="">Pilih kelurahan…</option>
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
@@ -267,10 +352,24 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
           </div>
           <div>
             <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-neutral-800">Patokan / alamat (opsional)</label>
-            <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={200} placeholder="Jl. Melati, depan warung Bu Ani" className={inputCls} />
+            <input id="address" value={address} onChange={(e) => { setAddress(e.target.value); setAddressTouched(true); }} maxLength={200} placeholder="Jl. Melati, depan warung Bu Ani" className={inputCls} />
             <FieldError msg={err("address")} />
           </div>
         </div>
+        {(geoBusy || geoNote) && (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500" role="status">
+            <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            {geoBusy ? "Mencari alamat dari titik peta…" : geoNote}
+            {!geoBusy && geoFailed && (
+              <button type="button" onClick={() => setGeoRetry((n) => n + 1)} className="font-semibold text-brand-700 hover:underline">
+                coba lagi
+              </button>
+            )}
+          </p>
+        )}
       </Section>
 
       <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm sm:p-6">
