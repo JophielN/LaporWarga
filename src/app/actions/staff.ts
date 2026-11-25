@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
 import { NOTE_REQUIRED, PROOF_REQUIRED, STATUS_LABEL, canTransition, isStatusCode } from "@/lib/status";
 import { MAX_PHOTOS, checkPhoto, savePhoto } from "@/lib/uploads";
+import { emailNotice } from "@/lib/notify";
 
 export type StaffFormState = { ok?: string; error?: string; errors?: Record<string, string> } | undefined;
 
@@ -91,6 +92,14 @@ export async function changeStatus(_prev: StaffFormState, formData: FormData): P
     return true;
   });
   if (!updated) return { error: "Status laporan baru saja diubah orang lain. Muat ulang halaman." };
+
+  await emailNotice({
+    userId: report.userId,
+    reportId: report.id,
+    ticketCode: report.ticketCode,
+    title: `Laporan ${report.ticketCode}: ${STATUS_LABEL[to]}`,
+    body: note || `Status laporanmu berubah menjadi ${STATUS_LABEL[to].toLowerCase()}.`,
+  });
 
   refreshReport(report.ticketCode);
   return { ok: `Status diubah menjadi ${STATUS_LABEL[to]}.` };

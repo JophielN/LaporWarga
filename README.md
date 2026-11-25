@@ -69,4 +69,43 @@ src/lib/uploads.ts     validasi + simpan foto ke storage/uploads (disajikan lewa
 - [x] Tahap 1 — Fondasi: proyek, skema database, login & peran
 - [x] Tahap 2 — Alur warga: form laporan + foto + peta, nomor tiket, daftar & peta publik
 - [x] Tahap 3 — Alur petugas & admin: ubah status, moderasi, kelola kategori
-- [ ] Tahap 4 — Dukungan, komentar, notifikasi, statistik, rating, PWA, deploy
+- [x] Tahap 4 — Dukungan, komentar, notifikasi, statistik, rating, PWA, persiapan deploy
+
+## Notifikasi email (opsional)
+
+Notifikasi selalu tersimpan di aplikasi (ikon lonceng). Untuk juga mengirim email,
+isi `SMTP_*` dan `MAIL_FROM` di `.env` (lihat `.env.example`), misalnya dari
+Brevo, Mailgun, atau Gmail SMTP dengan App Password. Tanpa SMTP, email hanya dicatat di log server.
+
+## Deploy
+
+Aplikasi ini butuh: Node.js 20+, PostgreSQL, dan **penyimpanan file yang permanen** untuk foto.
+
+> Foto saat ini disimpan di folder `storage/uploads`. Hosting serverless seperti Vercel
+> **tidak menyimpan file secara permanen**, jadi pilih salah satu:
+> 1. Server/VPS atau platform dengan disk permanen (Railway volume, Render disk, VPS biasa), atau
+> 2. Ganti penyimpanan ke Cloudinary / S3 — cukup ubah `src/lib/uploads.ts`.
+
+Langkah umum:
+
+1. Siapkan database PostgreSQL (Supabase, Neon, Railway, atau server sendiri).
+2. Isi environment variable di hosting: `DATABASE_URL`, `SESSION_SECRET` (string acak baru, minimal 32 karakter),
+   `APP_URL`, dan `SMTP_*` bila ingin email.
+3. Terapkan migrasi ke database produksi (jangan pakai `migrate dev` di produksi):
+
+   ```powershell
+   npx prisma migrate deploy
+   ```
+
+4. Build dan jalankan:
+
+   ```powershell
+   npm run build
+   npm run start
+   ```
+
+5. Buat akun admin pertama. Jangan jalankan `db:seed` di produksi (seed menghapus data contoh dan
+   membuat akun dengan password yang tertulis di README). Cara aman: daftar lewat `/daftar`, lalu ubah
+   perannya jadi admin lewat `npm run db:studio` (kolom `role_id` di tabel `users`), atau minta
+   bantuan untuk membuat skrip admin pertama.
+6. Pastikan situs berjalan di **HTTPS** supaya bisa dipasang sebagai aplikasi (PWA) di HP.

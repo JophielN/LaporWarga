@@ -9,6 +9,7 @@ const protectedRoutes: Record<string, RoleName[]> = {
   "/petugas": ["petugas", "admin"],
   "/admin": ["admin"],
   "/dashboard": [],
+  "/notifikasi": [],
 };
 const authRoutes = ["/masuk", "/daftar"];
 

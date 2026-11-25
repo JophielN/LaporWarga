@@ -8,6 +8,7 @@ import { ReportsMap } from "@/components/map";
 import { Card, StatusBadge } from "@/components/ui";
 import { StaffPanel } from "@/components/staff-panel";
 import type { StatusCode } from "@/lib/status";
+import { CommentForm, DeleteCommentButton, RatingForm, Stars, UpvoteButton } from "@/components/engagement";
 
 const dateTime = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
@@ -31,6 +32,11 @@ async function getReport(kode: string) {
           changedBy: { select: { name: true, role: { select: { name: true } } } },
         },
       },
+      comments: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, body: true, createdAt: true, userId: true, user: { select: { name: true, role: { select: { name: true, label: true } } } } },
+      },
+      rating: { select: { score: true, review: true, createdAt: true } },
       _count: { select: { upvotes: true, comments: true } },
     },
   });
@@ -59,6 +65,17 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
           select: { id: true, name: true },
         })
       : [];
+  const myUpvote = viewer
+    ? await prisma.upvote.findUnique({ where: { reportId_userId: { reportId: report.id, userId: viewer.id } }, select: { userId: true } })
+    : null;
+  /** Nama penulis komentar yang aman ditampilkan (pelapor anonim tetap anonim di publik). */
+  const commentAuthor = (c: (typeof report.comments)[number]) => {
+    if (c.user.role.name !== "warga") return c.user.name;
+    if (c.userId === report.userId) {
+      return report.isAnonymous && !isStaff && !isOwner ? "Pelapor (anonim)" : `${c.user.name} · pelapor`;
+    }
+    return c.user.name;
+  };
   const backHref = isStaff ? "/petugas" : isOwner ? "/laporan-saya" : "/laporan";
   const backLabel = isStaff ? "Antrian laporan" : isOwner ? "Laporan Saya" : "Semua laporan";
   const lat = report.latitude ? Number(report.latitude) : null;
@@ -87,6 +104,15 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">{report.title}</h1>
         </div>
         <StatusBadge code={report.status.code} name={report.status.name} />
+      </div>
+
+      <div className="mt-4">
+        <UpvoteButton
+          reportId={report.id}
+          count={report._count.upvotes}
+          active={!!myUpvote}
+          mode={!viewer ? "guest" : isOwner ? "owner" : "can-vote"}
+        />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -143,6 +169,66 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
               })}
             </ol>
           </Card>
+
+          {report.status.code === "SELESAI" && (report.rating || isOwner) && (
+            <Card className="p-5 sm:p-6">
+              <h2 className="font-semibold text-neutral-900">Penilaian pelapor</h2>
+              {report.rating ? (
+                <div className="mt-3">
+                  <div className="flex items-center gap-2">
+                    <Stars score={report.rating.score} />
+                    <span className="text-sm font-medium text-neutral-700">{report.rating.score}/5</span>
+                  </div>
+                  {report.rating.review && <p className="mt-2 text-sm text-neutral-700">&ldquo;{report.rating.review}&rdquo;</p>}
+                </div>
+              ) : (
+                <div className="mt-3">
+                  <p className="mb-3 text-sm text-neutral-600">Laporanmu sudah selesai. Seberapa puas kamu dengan penanganannya?</p>
+                  <RatingForm reportId={report.id} />
+                </div>
+              )}
+            </Card>
+          )}
+
+          <Card className="p-5 sm:p-6">
+            <h2 className="font-semibold text-neutral-900">Diskusi <span className="font-normal text-neutral-500">({report.comments.length})</span></h2>
+            <ul className="mt-4 space-y-4">
+              {report.comments.map((c) => {
+                const staffComment = c.user.role.name !== "warga";
+                return (
+                  <li key={c.id} className="flex gap-3">
+                    <span
+                      className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${staffComment ? "bg-brand-600 text-white" : "bg-neutral-200 text-neutral-700"}`}
+                      aria-hidden
+                    >
+                      {commentAuthor(c).charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="text-sm font-semibold text-neutral-900">{commentAuthor(c)}</span>
+                        {staffComment && <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[11px] font-semibold text-brand-800">{c.user.role.label}</span>}
+                        <time className="text-xs text-neutral-500">{dateTime.format(c.createdAt)}</time>
+                        {viewer && (viewer.id === c.userId || viewer.role === "admin") && (
+                          <span className="ml-auto"><DeleteCommentButton commentId={c.id} /></span>
+                        )}
+                      </div>
+                      <p className="mt-1 whitespace-pre-line break-words text-sm text-neutral-700">{c.body}</p>
+                    </div>
+                  </li>
+                );
+              })}
+              {report.comments.length === 0 && <li className="text-sm text-neutral-500">Belum ada komentar.</li>}
+            </ul>
+            <div className="mt-5 border-t border-black/5 pt-4">
+              {viewer ? (
+                <CommentForm reportId={report.id} />
+              ) : (
+                <p className="text-sm text-neutral-600">
+                  <Link href="/masuk" className="font-semibold text-brand-700 hover:underline">Masuk</Link> untuk ikut berdiskusi.
+                </p>
+              )}
+            </div>
+          </Card>
         </div>
 
         <aside className="space-y-6">
@@ -185,7 +271,6 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
                 ["Pelapor", reporterName(report, viewer)],
                 ...(isStaff ? [["Petugas", report.assignedTo?.name ?? "Belum ditugaskan"], ["Tampil di publik", report.isPublic ? "Ya" : "Tidak"]] : []),
                 ["Dilaporkan", dateTime.format(report.createdAt)],
-                ["Dukungan warga", `${report._count.upvotes} orang`],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4">
                   <dt className="text-neutral-500">{k}</dt>

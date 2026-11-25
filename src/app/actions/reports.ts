@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
 import { MAX_REPORTS_PER_DAY, ticketCode } from "@/lib/reports";
 import { MAX_PHOTOS, checkPhoto, savePhoto } from "@/lib/uploads";
+import { emailNotice } from "@/lib/notify";
 
 export type ReportFormState = { errors?: Record<string, string[] | undefined>; message?: string } | undefined;
 
@@ -104,6 +105,14 @@ export async function createReport(_prev: ReportFormState, formData: FormData): 
       },
     });
     return tx.report.update({ where: { id: created.id }, data: { ticketCode: code } });
+  });
+
+  await emailNotice({
+    userId: user.id,
+    reportId: report.id,
+    ticketCode: report.ticketCode,
+    title: `Laporan ${report.ticketCode} diterima`,
+    body: "Laporanmu sudah masuk dan menunggu verifikasi petugas.",
   });
 
   redirect(`/laporan/${report.ticketCode}?baru=1`);
