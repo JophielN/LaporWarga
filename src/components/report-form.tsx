@@ -4,29 +4,13 @@ import { useActionState, useEffect, useRef, useState, startTransition } from "re
 import { createReport } from "@/app/actions/reports";
 import { LocationPickerMap } from "@/components/map";
 import type { LatLng } from "@/lib/geo";
+import { compressImage } from "@/lib/image-client";
 
 type Category = { id: number; name: string; icon: string | null; description: string | null };
 type Area = { id: number; name: string };
 type Photo = { file: File; url: string };
 
 const MAX_PHOTOS = 3;
-const MAX_SIDE = 1600;
-
-/** Perkecil foto di browser (maks. 1600 px, JPEG) supaya upload ringan di jaringan seluler. */
-async function compressImage(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("gagal"))), "image/jpeg", 0.8),
-  );
-  return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
-}
-
 function FieldError({ msg }: { msg?: string }) {
   return msg ? <p className="mt-1.5 text-sm text-red-600">{msg}</p> : null;
 }

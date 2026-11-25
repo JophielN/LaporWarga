@@ -6,6 +6,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { canViewReport, reporterName } from "@/lib/reports";
 import { ReportsMap } from "@/components/map";
 import { Card, StatusBadge } from "@/components/ui";
+import { StaffPanel } from "@/components/staff-panel";
+import type { StatusCode } from "@/lib/status";
 
 const dateTime = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
@@ -14,6 +16,7 @@ async function getReport(kode: string) {
     where: { ticketCode: kode },
     include: {
       user: { select: { name: true } },
+      assignedTo: { select: { id: true, name: true } },
       category: { select: { name: true, icon: true, isSensitive: true, slaHours: true, agency: { select: { name: true } } } },
       area: { select: { name: true } },
       status: { select: { code: true, name: true } },
@@ -47,6 +50,17 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
   if (!report || !canViewReport(report, viewer)) notFound();
 
   const isOwner = viewer?.id === report.userId;
+  const isStaff = viewer?.role === "admin" || viewer?.role === "petugas";
+  const officers =
+    viewer?.role === "admin"
+      ? await prisma.user.findMany({
+          where: { isActive: true, role: { name: { in: ["petugas", "admin"] } } },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
+        })
+      : [];
+  const backHref = isStaff ? "/petugas" : isOwner ? "/laporan-saya" : "/laporan";
+  const backLabel = isStaff ? "Antrian laporan" : isOwner ? "Laporan Saya" : "Semua laporan";
   const lat = report.latitude ? Number(report.latitude) : null;
   const lng = report.longitude ? Number(report.longitude) : null;
   const evidence = report.photos.filter((p) => p.kind === "LAPORAN");
@@ -63,8 +77,8 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
         </div>
       )}
 
-      <Link href={isOwner ? "/laporan-saya" : "/laporan"} className="text-sm font-medium text-brand-700 hover:underline">
-        ← {isOwner ? "Laporan Saya" : "Semua laporan"}
+      <Link href={backHref} className="text-sm font-medium text-brand-700 hover:underline">
+        ← {backLabel}
       </Link>
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
@@ -132,6 +146,16 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
         </div>
 
         <aside className="space-y-6">
+          {isStaff && viewer && (
+            <StaffPanel
+              reportId={report.id}
+              statusCode={report.status.code as StatusCode}
+              assignee={report.assignedTo}
+              isPublic={report.isPublic}
+              viewer={{ id: viewer.id, role: viewer.role }}
+              officers={officers}
+            />
+          )}
           {lat !== null && lng !== null && (
             <Card className="overflow-hidden">
               <div className="h-56">
@@ -159,6 +183,7 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
                 ["Wilayah", report.area?.name ?? "-"],
                 ["Alamat / patokan", report.address ?? "-"],
                 ["Pelapor", reporterName(report, viewer)],
+                ...(isStaff ? [["Petugas", report.assignedTo?.name ?? "Belum ditugaskan"], ["Tampil di publik", report.isPublic ? "Ya" : "Tidak"]] : []),
                 ["Dilaporkan", dateTime.format(report.createdAt)],
                 ["Dukungan warga", `${report._count.upvotes} orang`],
               ].map(([k, v]) => (

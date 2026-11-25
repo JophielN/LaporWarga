@@ -57,7 +57,10 @@ src/lib/dal.ts         getCurrentUser(), requireUser(...peran)
 src/proxy.ts           redirect cepat untuk halaman terlindungi
 src/app/actions/auth.ts  daftar, masuk, keluar
 src/app/               halaman: /, /masuk, /daftar, /lapor, /laporan, /laporan/[kode],
-                       /laporan-saya, /petugas, /admin
+                       /laporan-saya, /petugas, /admin (+ /kategori, /pengguna, /wilayah)
+src/lib/status.ts      alur status: Diterima → Diverifikasi → Diproses → Selesai, atau Ditolak
+src/app/actions/staff.ts  ubah status, foto bukti, penugasan, moderasi
+src/app/actions/admin.ts  kelola kategori, akun petugas, wilayah
 src/lib/uploads.ts     validasi + simpan foto ke storage/uploads (disajikan lewat /api/uploads)
 ```
 
@@ -65,5 +68,5 @@ src/lib/uploads.ts     validasi + simpan foto ke storage/uploads (disajikan lewa
 
 - [x] Tahap 1 — Fondasi: proyek, skema database, login & peran
 - [x] Tahap 2 — Alur warga: form laporan + foto + peta, nomor tiket, daftar & peta publik
-- [ ] Tahap 3 — Alur petugas & admin: ubah status, moderasi, kelola kategori
+- [x] Tahap 3 — Alur petugas & admin: ubah status, moderasi, kelola kategori
 - [ ] Tahap 4 — Dukungan, komentar, notifikasi, statistik, rating, PWA, deploy
