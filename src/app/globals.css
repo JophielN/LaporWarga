@@ -23,6 +23,23 @@ body {
   color: #1b2421;
 }
 
+/* Pin peta (Leaflet divIcon) */
+.lw-pin {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--pin);
+  border: 3px solid white;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+.leaflet-container {
+  font-family: inherit;
+  z-index: 0;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;

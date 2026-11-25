@@ -127,9 +127,9 @@ async function main() {
 
   for (const [i, s] of samples.entries()) {
     const finalStatus = s.statusPath.at(-1)!;
-    const report = await prisma.report.create({
+    const created = await prisma.report.create({
       data: {
-        ticketCode: `LW-${year}-${String(i + 1).padStart(5, "0")}`,
+        ticketCode: `TMP-SEED-${i}`,
         userId: warga.id,
         categoryId: category[s.cat],
         areaId: kelurahan[s.area].id,
@@ -141,6 +141,11 @@ async function main() {
         longitude: s.lng,
         address: s.address,
       },
+    });
+    // Sama dengan ticketCode() di src/lib/reports.ts: nomor tiket diambil dari id.
+    const report = await prisma.report.update({
+      where: { id: created.id },
+      data: { ticketCode: `LW-${year}-${String(created.id).padStart(5, "0")}` },
     });
 
     let prev: string | null = null;

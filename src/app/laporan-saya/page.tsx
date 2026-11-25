@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { Card, ComingSoon, PageHeader, StatusBadge, formatDate } from "@/components/ui";
+import Link from "next/link";
+import { Card, PageHeader, StatusBadge, formatDate } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Laporan Saya" };
 
@@ -28,19 +29,27 @@ export default async function MyReportsPage() {
       <PageHeader
         title={`Halo, ${user.name.split(" ")[0]}`}
         subtitle={`Kamu punya ${reports.length} laporan.`}
-        action={<ComingSoon>+ Buat laporan</ComingSoon>}
+        action={
+          <Link href="/lapor" className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+            + Buat laporan
+          </Link>
+        }
       />
 
       {reports.length === 0 ? (
         <Card className="p-10 text-center">
           <p className="text-lg font-semibold text-neutral-900">Belum ada laporan</p>
-          <p className="mt-1 text-neutral-600">Form laporan dengan foto dan peta hadir di Tahap 2.</p>
+          <p className="mt-1 text-neutral-600">Lihat masalah di sekitarmu? Laporkan dengan foto dan lokasinya.</p>
+          <Link href="/lapor" className="mt-4 inline-block rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+            Buat laporan pertama
+          </Link>
         </Card>
       ) : (
         <ul className="space-y-3">
           {reports.map((r) => (
             <li key={r.id}>
-              <Card className="flex flex-wrap items-start justify-between gap-3 p-5">
+              <Link href={`/laporan/${r.ticketCode}`} className="block">
+              <Card className="flex flex-wrap items-start justify-between gap-3 p-5 transition hover:border-brand-200 hover:shadow-md">
                 <div className="min-w-0">
                   <p className="font-mono text-xs text-neutral-500">{r.ticketCode}</p>
                   <h2 className="mt-1 font-semibold text-neutral-900">{r.title}</h2>
@@ -54,6 +63,7 @@ export default async function MyReportsPage() {
                   <p className="text-xs text-neutral-500">{formatDate(r.createdAt)}</p>
                 </div>
               </Card>
+              </Link>
             </li>
           ))}
         </ul>

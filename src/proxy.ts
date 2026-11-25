@@ -5,6 +5,7 @@ import { decrypt, homeForRole, SESSION_COOKIE, type RoleName } from "@/lib/sessi
 // dilakukan di server lewat requireUser() di setiap halaman.
 const protectedRoutes: Record<string, RoleName[]> = {
   "/laporan-saya": ["warga"],
+  "/lapor": ["warga"],
   "/petugas": ["petugas", "admin"],
   "/admin": ["admin"],
   "/dashboard": [],

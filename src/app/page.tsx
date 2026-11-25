@@ -11,7 +11,7 @@ export default async function Home() {
     prisma.report.count({ where: { isPublic: true, status: { code: "SELESAI" } } }),
   ]);
 
-  const cta = user ? homeForRole(user.role) : "/daftar";
+  const cta = !user ? "/lapor" : user.role === "warga" ? "/lapor" : homeForRole(user.role);
 
   return (
     <main>
@@ -35,13 +35,11 @@ export default async function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={cta} className="rounded-xl bg-accent-400 px-5 py-3 font-bold text-brand-900 shadow-lg shadow-black/10 hover:bg-accent-500">
-                {user ? "Buka dashboard" : "Mulai melapor"}
+                {user && user.role !== "warga" ? "Buka dashboard" : "Mulai melapor"}
               </Link>
-              {!user && (
-                <Link href="/masuk" className="rounded-xl px-5 py-3 font-semibold text-white ring-1 ring-white/30 hover:bg-white/10">
-                  Saya sudah punya akun
-                </Link>
-              )}
+              <Link href="/laporan" className="rounded-xl px-5 py-3 font-semibold text-white ring-1 ring-white/30 hover:bg-white/10">
+                Lihat laporan warga
+              </Link>
             </div>
           </div>
 

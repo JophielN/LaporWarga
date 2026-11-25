@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { Card, PageHeader, StatusBadge, formatDate } from "@/components/ui";
@@ -62,7 +63,7 @@ export default async function OfficerPage() {
               <tr key={r.id} className="hover:bg-neutral-50">
                 <td className="px-4 py-3 font-mono text-xs text-neutral-600">{r.ticketCode}</td>
                 <td className="px-4 py-3">
-                  <p className="font-medium text-neutral-900">{r.title}</p>
+                  <Link href={`/laporan/${r.ticketCode}`} className="font-medium text-neutral-900 hover:text-brand-700 hover:underline">{r.title}</Link>
                   <p className="text-xs text-neutral-500">
                     {r.category.name} · {r.area?.name ?? "-"} · {r._count.upvotes} dukungan
                   </p>

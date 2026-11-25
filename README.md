@@ -56,12 +56,14 @@ src/lib/session.ts     buat/baca/hapus cookie sesi
 src/lib/dal.ts         getCurrentUser(), requireUser(...peran)
 src/proxy.ts           redirect cepat untuk halaman terlindungi
 src/app/actions/auth.ts  daftar, masuk, keluar
-src/app/               halaman: /, /masuk, /daftar, /laporan-saya, /petugas, /admin
+src/app/               halaman: /, /masuk, /daftar, /lapor, /laporan, /laporan/[kode],
+                       /laporan-saya, /petugas, /admin
+src/lib/uploads.ts     validasi + simpan foto ke storage/uploads (disajikan lewat /api/uploads)
 ```
 
 ## Tahapan
 
 - [x] Tahap 1 — Fondasi: proyek, skema database, login & peran
-- [ ] Tahap 2 — Alur warga: form laporan + foto + peta, nomor tiket, daftar & peta publik
+- [x] Tahap 2 — Alur warga: form laporan + foto + peta, nomor tiket, daftar & peta publik
 - [ ] Tahap 3 — Alur petugas & admin: ubah status, moderasi, kelola kategori
 - [ ] Tahap 4 — Dukungan, komentar, notifikasi, statistik, rating, PWA, deploy
