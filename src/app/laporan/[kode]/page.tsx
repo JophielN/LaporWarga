@@ -191,7 +191,7 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
           )}
 
           <Card className="p-5 sm:p-6">
-            <h2 className="font-semibold text-neutral-900">Diskusi <span className="font-normal text-neutral-500">({report.comments.length})</span></h2>
+            <h2 id="diskusi" className="scroll-mt-24 font-semibold text-neutral-900">Diskusi <span className="font-normal text-neutral-500">({report.comments.length})</span></h2>
             <ul className="mt-4 space-y-4">
               {report.comments.map((c) => {
                 const staffComment = c.user.role.name !== "warga";

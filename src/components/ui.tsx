@@ -83,3 +83,49 @@ export function field({ size = "md", className = "" }: { size?: "sm" | "md"; cla
 
 const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 export const formatDate = (d: Date) => dateFmt.format(d);
+
+/** Waktu singkat ala feed: "baru saja", "5 mnt", "3 j", "2 hr", lalu tanggal. */
+export function timeAgo(d: Date, now = Date.now()) {
+  const min = Math.floor((now - d.getTime()) / 60000);
+  if (min < 1) return "baru saja";
+  if (min < 60) return `${min} mnt`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} j`;
+  const days = Math.floor(h / 24);
+  if (days < 7) return `${days} hr`;
+  return formatDate(d);
+}
+
+const AVATAR_TONES = [
+  "bg-brand-100 text-brand-800",
+  "bg-amber-100 text-amber-900",
+  "bg-sky-100 text-sky-900",
+  "bg-violet-100 text-violet-900",
+  "bg-rose-100 text-rose-900",
+  "bg-teal-100 text-teal-900",
+];
+
+/** Avatar inisial. Pelapor anonim selalu abu-abu tanpa inisial supaya tidak bisa dikaitkan antar laporan. */
+export function Avatar({ name, seed, anonymous = false, className = "size-10" }: { name: string; seed: number; anonymous?: boolean; className?: string }) {
+  if (anonymous) {
+    return (
+      <span className={`grid shrink-0 place-items-center rounded-full bg-neutral-200 text-neutral-500 ${className}`} aria-hidden>
+        <svg viewBox="0 0 24 24" className="size-1/2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+        </svg>
+      </span>
+    );
+  }
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+  return (
+    <span className={`grid shrink-0 place-items-center rounded-full text-sm font-bold ${AVATAR_TONES[seed % AVATAR_TONES.length]} ${className}`} aria-hidden>
+      {initials || "?"}
+    </span>
+  );
+}

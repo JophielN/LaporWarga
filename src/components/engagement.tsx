@@ -56,6 +56,94 @@ export function UpvoteButton({
   );
 }
 
+// ---------- Aksi ringkas untuk feed ----------
+
+const ACTION_CLS =
+  "group relative z-10 inline-flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors";
+
+function ThumbIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[18px]" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+      <path d="M7 10v11H3V10zM7 10l4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.6 21H7" />
+    </svg>
+  );
+}
+
+function CompactUpvoteInner({ count, active }: { count: number; active: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      disabled={pending}
+      aria-pressed={active}
+      aria-label={active ? `Batalkan dukungan, ${count} dukungan` : `Dukung laporan ini, ${count} dukungan`}
+      className={`${ACTION_CLS} disabled:opacity-60 ${active ? "text-brand-700 hover:bg-brand-50" : "text-ink-subtle hover:bg-brand-50 hover:text-brand-700"}`}
+    >
+      <ThumbIcon filled={active} />
+      <span className="tabular-nums">{count}</span>
+    </button>
+  );
+}
+
+/** Tombol dukungan kecil (ikon + angka) untuk daftar laporan bergaya feed. */
+export function FeedUpvote({ reportId, count, active, mode }: { reportId: number; count: number; active: boolean; mode: "can-vote" | "owner" | "guest" }) {
+  if (mode === "guest") {
+    return (
+      <Link href="/masuk" aria-label={`Masuk untuk mendukung, ${count} dukungan`} className={`${ACTION_CLS} text-ink-subtle hover:bg-brand-50 hover:text-brand-700`}>
+        <ThumbIcon filled={false} />
+        <span className="tabular-nums">{count}</span>
+      </Link>
+    );
+  }
+  if (mode === "owner") {
+    return (
+      <span className={`${ACTION_CLS} text-ink-subtle`} title="Dukungan untuk laporanmu">
+        <ThumbIcon filled={false} />
+        <span className="tabular-nums">{count}</span>
+        <span className="sr-only">dukungan</span>
+      </span>
+    );
+  }
+  return (
+    <form action={toggleUpvote} className="relative z-10">
+      <input type="hidden" name="reportId" value={reportId} />
+      <CompactUpvoteInner count={count} active={active} />
+    </form>
+  );
+}
+
+/** Bagikan tautan laporan: pakai menu bagikan bawaan HP, atau salin tautan di desktop. */
+export function ShareButton({ path, title }: { path: string; title: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function share() {
+    const url = new URL(path, window.location.origin).toString();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+      } catch {
+        // dibatalkan pengguna
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("Salin tautan laporan:", url);
+    }
+  }
+
+  return (
+    <button type="button" onClick={share} aria-label="Bagikan laporan" className={`${ACTION_CLS} text-ink-subtle hover:bg-sky-50 hover:text-sky-700`}>
+      <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+      </svg>
+      <span role="status" className={copied ? "text-xs" : "sr-only"}>{copied ? "Tautan disalin" : ""}</span>
+    </button>
+  );
+}
+
 // ---------- Komentar ----------
 
 export function CommentForm({ reportId }: { reportId: number }) {
