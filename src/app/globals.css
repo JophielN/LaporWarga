@@ -12,6 +12,15 @@
   --color-brand-900: #0b3b2e;
   --color-accent-400: #f6b73c;
   --color-accent-500: #ec9f12;
+
+  /* Token semantik: pakai ini di komponen, bukan neutral-* atau hex mentah. */
+  --color-canvas: #f7f8f6; /* latar halaman */
+  --color-surface: #ffffff; /* kartu, input */
+  --color-ink: #1b2421; /* teks utama */
+  --color-ink-muted: #4f5855; /* teks pendukung, kontras ±7:1 di putih */
+  --color-ink-subtle: #687370; /* metadata & placeholder, kontras ±4.9:1 di putih */
+  --color-line: #d3d9d6; /* garis input */
+  --color-line-soft: #e8ebe9; /* garis kartu */
 }
 
 :root {
@@ -19,8 +28,19 @@
 }
 
 body {
-  background: #f7f8f6;
-  color: #1b2421;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Pin peta (Leaflet divIcon) */

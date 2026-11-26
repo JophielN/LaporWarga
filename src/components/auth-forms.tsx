@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { login, signup, type FormState } from "@/app/actions/auth";
+import { btn } from "@/components/ui";
 
 function Field({
   label,
@@ -60,7 +61,7 @@ function SubmitButton({ pending, children }: { pending: boolean; children: React
   return (
     <button
       disabled={pending}
-      className="w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white transition hover:bg-brand-700 disabled:cursor-wait disabled:opacity-70"
+      className={btn({ size: "lg", block: true, className: "disabled:cursor-wait" })}
     >
       {pending ? "Memproses…" : children}
     </button>

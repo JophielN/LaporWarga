@@ -1,11 +1,11 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
+import { btn, field } from "@/components/ui";
 import { createArea, createStaffUser, saveCategory, updateUser, type AdminFormState } from "@/app/actions/admin";
 
-const inputCls =
-  "block w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100";
-const btnCls = "rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60";
+const inputCls = field({ size: "sm" });
+const btnCls = btn({ size: "sm" });
 
 function Msg({ state }: { state: AdminFormState }) {
   if (state?.ok) return <p role="status" className="text-sm font-medium text-brand-700">{state.ok}</p>;
@@ -213,7 +213,7 @@ export function CreateAreaForm({ parents }: { parents: { id: number; name: strin
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-neutral-500">Induk</label>
-        <select name="parentId" disabled={!parentType} value={parentId} onChange={(e) => setParentId(e.target.value)} className={`${inputCls} disabled:bg-neutral-100`}>
+        <select name="parentId" disabled={!parentType} value={parentId} onChange={(e) => setParentId(e.target.value)} className={inputCls}>
           <option value="">{parentType ? `Pilih ${parentType.toLowerCase()}…` : "Tidak ada"}</option>
           {options.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>

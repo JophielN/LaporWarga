@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { addComment, deleteComment, rateReport, toggleUpvote } from "@/app/actions/engagement";
+import { btn, field } from "@/components/ui";
 
 // ---------- Dukungan ----------
 
@@ -39,7 +40,7 @@ export function UpvoteButton({
 }) {
   if (mode === "guest") {
     return (
-      <Link href="/masuk" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">
+      <Link href="/masuk" className={btn({ variant: "secondary", size: "sm" })}>
         Masuk untuk mendukung · {count}
       </Link>
     );
@@ -85,11 +86,11 @@ export function CommentForm({ reportId }: { reportId: number }) {
         onChange={(e) => setBody(e.target.value)}
         maxLength={1000}
         placeholder="Tambahkan informasi, misalnya kondisi terbaru di lokasi."
-        className="block w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
+        className={field({ size: "sm" })}
       />
       <div className="flex items-center justify-between gap-3">
         <p className={`text-sm ${err ? "text-red-600" : "text-brand-700"}`} role={err ? "alert" : "status"}>{err ?? state?.ok ?? ""}</p>
-        <button disabled={pending || body.trim().length < 2} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+        <button disabled={pending || body.trim().length < 2} className={btn({ size: "sm" })}>
           {pending ? "Mengirim…" : "Kirim komentar"}
         </button>
       </div>
@@ -174,11 +175,11 @@ export function RatingForm({ reportId }: { reportId: number }) {
         maxLength={500}
         placeholder="Ulasan singkat (opsional)"
         aria-label="Ulasan"
-        className="block w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
+        className={field({ size: "sm" })}
       />
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-red-600" role="alert">{err ?? ""}</p>
-        <button disabled={pending || score === 0} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+        <button disabled={pending || score === 0} className={btn({ size: "sm" })}>
           {pending ? "Mengirim…" : "Kirim penilaian"}
         </button>
       </div>

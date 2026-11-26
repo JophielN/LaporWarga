@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { markAllRead } from "@/app/actions/notifications";
-import { Card, PageHeader } from "@/components/ui";
+import { Card, PageHeader, btn } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Notifikasi" };
 
@@ -26,7 +26,7 @@ export default async function NotificationsPage() {
         action={
           unread > 0 ? (
             <form action={markAllRead}>
-              <button className="rounded-xl border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">
+              <button className={btn({ variant: "secondary", size: "sm" })}>
                 Tandai semua dibaca
               </button>
             </form>

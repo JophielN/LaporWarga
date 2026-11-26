@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useRef, useState } from "react";
 import { assignReport, changeStatus, setReportVisibility, type StaffFormState } from "@/app/actions/staff";
 import { compressImage } from "@/lib/image-client";
+import { btn, field } from "@/components/ui";
 import { NEXT_STATUS, NOTE_REQUIRED, PROOF_REQUIRED, STATUS_ACTION, type StatusCode } from "@/lib/status";
 
 type Officer = { id: number; name: string };
@@ -14,8 +15,7 @@ function Feedback({ state }: { state: StaffFormState }) {
 }
 
 const box = "rounded-2xl border border-black/5 bg-white p-5 shadow-sm";
-const inputCls =
-  "block w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100";
+const inputCls = field({ size: "sm" });
 
 function StatusForm({ reportId, statusCode }: { reportId: number; statusCode: StatusCode }) {
   const [state, action, pending] = useActionState(changeStatus, undefined);
@@ -151,7 +151,7 @@ function StatusForm({ reportId, statusCode }: { reportId: number; statusCode: St
 
           <button
             disabled={pending || busy}
-            className={`w-full rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60 ${to === "DITOLAK" ? "bg-red-600 hover:bg-red-700" : "bg-brand-600 hover:bg-brand-700"}`}
+            className={btn({ variant: to === "DITOLAK" ? "danger" : "primary", block: true, className: "font-bold" })}
           >
             {pending ? "Menyimpan…" : `Simpan: ${STATUS_ACTION[to]}`}
           </button>
@@ -190,7 +190,7 @@ function AssignForm({
               <option key={o.id} value={o.id}>{o.name}</option>
             ))}
           </select>
-          <button disabled={pending} className="shrink-0 rounded-xl bg-neutral-900 px-3 py-2 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-60">
+          <button disabled={pending} className={btn({ variant: "dark", size: "sm", className: "shrink-0" })}>
             Simpan
           </button>
         </form>
@@ -198,7 +198,7 @@ function AssignForm({
         <form action={action}>
           <input type="hidden" name="reportId" value={reportId} />
           <input type="hidden" name="assigneeId" value={viewer.id} />
-          <button disabled={pending} className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-60">
+          <button disabled={pending} className={btn({ variant: "secondary", size: "sm", block: true })}>
             {assignee ? "Ambil alih laporan ini" : "Ambil laporan ini"}
           </button>
         </form>
@@ -218,7 +218,7 @@ function VisibilityForm({ reportId, isPublic }: { reportId: number; isPublic: bo
       </p>
       <input type="hidden" name="reportId" value={reportId} />
       <input type="hidden" name="isPublic" value={String(!isPublic)} />
-      <button disabled={pending} className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-60">
+      <button disabled={pending} className={btn({ variant: "secondary", size: "sm", block: true })}>
         {isPublic ? "Sembunyikan dari publik" : "Tampilkan ke publik"}
       </button>
       <Feedback state={state} />

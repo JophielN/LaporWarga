@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/dal";
 import type { Prisma } from "@/generated/prisma/client";
 import type { MapPoint } from "@/lib/geo";
 import { ReportsMap } from "@/components/map";
-import { Card, StatusBadge, formatDate } from "@/components/ui";
+import { Card, StatusBadge, btn, field, formatDate } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Laporan publik" };
 
@@ -90,7 +90,7 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
     return s ? `/laporan?${s}` : "/laporan";
   };
   const filtered = Boolean(kategori || status || wilayah || q);
-  const selectCls = "rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100";
+  const selectCls = field({ size: "sm", className: "min-h-11" });
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
@@ -100,7 +100,7 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
           <p className="mt-1 text-neutral-600">{total} laporan publik{filtered ? " sesuai filter" : ""}.</p>
         </div>
         {(!viewer || viewer.role === "warga") && (
-          <Link href="/lapor" className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+          <Link href="/lapor" className={btn()}>
             + Buat laporan
           </Link>
         )}
@@ -121,17 +121,17 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
           {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
         <div className="flex gap-2">
-          <button className="flex-1 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-700">Terapkan</button>
+          <button className={btn({ variant: "dark", className: "flex-1" })}>Terapkan</button>
           {filtered && (
-            <Link href="/laporan" className="rounded-xl border border-neutral-300 px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
+            <Link href="/laporan" className={btn({ variant: "secondary" })}>
               Reset
             </Link>
           )}
         </div>
       </form>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-        <div className="order-2 space-y-3 lg:order-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="order-2 min-w-0 space-y-3 lg:order-1">
           {reports.length === 0 ? (
             <Card className="p-10 text-center">
               <p className="font-semibold text-neutral-900">Tidak ada laporan</p>

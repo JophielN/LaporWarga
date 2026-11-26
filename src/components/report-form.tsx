@@ -5,6 +5,7 @@ import { createReport } from "@/app/actions/reports";
 import { LocationPickerMap } from "@/components/map";
 import type { LatLng } from "@/lib/geo";
 import { compressImage } from "@/lib/image-client";
+import { btn, field } from "@/components/ui";
 
 type Category = { id: number; name: string; icon: string | null; description: string | null };
 type Area = { id: number; name: string };
@@ -36,8 +37,7 @@ function Section({ step, title, children }: { step: number; title: string; child
   );
 }
 
-const inputCls =
-  "block w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-neutral-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100";
+const inputCls = field();
 
 export function ReportForm({ categories, areas }: { categories: Category[]; areas: Area[] }) {
   const [state, formAction, pending] = useActionState(createReport, undefined);
@@ -319,7 +319,7 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
 
       <Section step={3} title="Di mana lokasinya?">
         <div className="mb-3 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => locate(false)} className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-3.5 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">
+          <button type="button" onClick={() => locate(false)} className={btn({ variant: "secondary", size: "sm" })}>
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
               <circle cx="12" cy="12" r="3" />
               <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
@@ -382,10 +382,10 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
         </label>
       </section>
 
-      <div className="sticky bottom-0 -mx-4 border-t border-black/5 bg-[#f7f8f6]/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="sticky bottom-0 -mx-4 border-t border-black/5 bg-canvas/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         <button
           disabled={pending || photoBusy}
-          className="w-full rounded-xl bg-brand-600 px-5 py-3.5 font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-wait disabled:opacity-70"
+          className={btn({ size: "lg", block: true, className: "font-bold shadow-sm disabled:cursor-wait" })}
         >
           {pending ? "Mengirim laporan…" : "Kirim laporan"}
         </button>

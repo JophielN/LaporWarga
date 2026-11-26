@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { Card, PageHeader, StatusBadge, formatDate } from "@/components/ui";
+import { Card, PageHeader, StatusBadge, btn, formatDate } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Laporan Saya" };
 
@@ -30,7 +30,7 @@ export default async function MyReportsPage() {
         title={`Halo, ${user.name.split(" ")[0]}`}
         subtitle={`Kamu punya ${reports.length} laporan.`}
         action={
-          <Link href="/lapor" className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+          <Link href="/lapor" className={btn()}>
             + Buat laporan
           </Link>
         }
@@ -40,7 +40,7 @@ export default async function MyReportsPage() {
         <Card className="p-10 text-center">
           <p className="text-lg font-semibold text-neutral-900">Belum ada laporan</p>
           <p className="mt-1 text-neutral-600">Lihat masalah di sekitarmu? Laporkan dengan foto dan lokasinya.</p>
-          <Link href="/lapor" className="mt-4 inline-block rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+          <Link href="/lapor" className={btn({ className: "mt-4" })}>
             Buat laporan pertama
           </Link>
         </Card>
