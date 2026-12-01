@@ -8,21 +8,15 @@ import { btn, field } from "@/components/ui";
 
 // ---------- Dukungan ----------
 
-function UpvoteInner({ count, active }: { count: number; active: boolean }) {
+function UpvoteInner({ count, active, block }: { count: number; active: boolean; block?: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       disabled={pending}
       aria-pressed={active}
-      className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition disabled:opacity-60 ${
-        active ? "border-brand-500 bg-brand-50 text-brand-800" : "border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50"
-      }`}
+      className={btn({ variant: active ? "primary" : "accent", block, className: "disabled:opacity-60" })}
     >
-      <svg viewBox="0 0 24 24" className="size-4" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
-        <path d="M7 10v11H3V10zM7 10l4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.6 21H7" />
-      </svg>
-      {active ? "Kamu mendukung" : "Saya juga mengalami ini"}
-      <span className={`rounded-md px-1.5 text-xs ${active ? "bg-brand-100" : "bg-neutral-100"}`}>{count}</span>
+      {active ? "Kamu mendukung" : "Saya juga alami"} · <span className="tabular-nums">{count}</span>
     </button>
   );
 }
@@ -32,26 +26,32 @@ export function UpvoteButton({
   count,
   active,
   mode,
+  block,
 }: {
   reportId: number;
   count: number;
   active: boolean;
   mode: "can-vote" | "owner" | "guest";
+  block?: boolean;
 }) {
   if (mode === "guest") {
     return (
-      <Link href="/masuk" className={btn({ variant: "secondary", size: "sm" })}>
-        Masuk untuk mendukung · {count}
+      <Link href="/masuk" className={btn({ variant: "accent", block })} title="Masuk dulu untuk mendukung">
+        Saya juga alami · <span className="tabular-nums">{count}</span>
       </Link>
     );
   }
   if (mode === "owner") {
-    return <span className="inline-flex items-center rounded-xl bg-neutral-100 px-3.5 py-2 text-sm font-medium text-neutral-700">{count} warga ikut mendukung</span>;
+    return (
+      <span className={btn({ variant: "secondary", block, className: "pointer-events-none" })}>
+        {count} warga ikut mendukung
+      </span>
+    );
   }
   return (
-    <form action={toggleUpvote}>
+    <form action={toggleUpvote} className={block ? "w-full" : undefined}>
       <input type="hidden" name="reportId" value={reportId} />
-      <UpvoteInner count={count} active={active} />
+      <UpvoteInner count={count} active={active} block={block} />
     </form>
   );
 }
@@ -59,7 +59,7 @@ export function UpvoteButton({
 // ---------- Aksi ringkas untuk feed ----------
 
 const ACTION_CLS =
-  "group relative z-10 inline-flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors";
+  "group relative z-10 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-semibold transition-colors hover:bg-ink/5";
 
 function ThumbIcon({ filled }: { filled: boolean }) {
   return (
@@ -76,7 +76,7 @@ function CompactUpvoteInner({ count, active }: { count: number; active: boolean 
       disabled={pending}
       aria-pressed={active}
       aria-label={active ? `Batalkan dukungan, ${count} dukungan` : `Dukung laporan ini, ${count} dukungan`}
-      className={`${ACTION_CLS} disabled:opacity-60 ${active ? "text-brand-700 hover:bg-brand-50" : "text-ink-subtle hover:bg-brand-50 hover:text-brand-700"}`}
+      className={`${ACTION_CLS} disabled:opacity-60 ${active ? "text-brand-700" : "text-ink-subtle hover:text-ink"}`}
     >
       <ThumbIcon filled={active} />
       <span className="tabular-nums">{count}</span>
@@ -88,7 +88,7 @@ function CompactUpvoteInner({ count, active }: { count: number; active: boolean 
 export function FeedUpvote({ reportId, count, active, mode }: { reportId: number; count: number; active: boolean; mode: "can-vote" | "owner" | "guest" }) {
   if (mode === "guest") {
     return (
-      <Link href="/masuk" aria-label={`Masuk untuk mendukung, ${count} dukungan`} className={`${ACTION_CLS} text-ink-subtle hover:bg-brand-50 hover:text-brand-700`}>
+      <Link href="/masuk" aria-label={`Masuk untuk mendukung, ${count} dukungan`} className={`${ACTION_CLS} text-ink-subtle hover:text-ink`}>
         <ThumbIcon filled={false} />
         <span className="tabular-nums">{count}</span>
       </Link>
@@ -135,7 +135,7 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
   }
 
   return (
-    <button type="button" onClick={share} aria-label="Bagikan laporan" className={`${ACTION_CLS} text-ink-subtle hover:bg-sky-50 hover:text-sky-700`}>
+    <button type="button" onClick={share} aria-label="Bagikan laporan" className={`${ACTION_CLS} text-ink-subtle hover:text-ink`}>
       <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
       </svg>
@@ -195,7 +195,7 @@ export function DeleteCommentButton({ commentId }: { commentId: number }) {
       }}
     >
       <input type="hidden" name="commentId" value={commentId} />
-      <button className="text-xs font-medium text-neutral-400 hover:text-red-600">Hapus</button>
+      <button className="text-xs font-semibold text-ink-subtle hover:text-st-ditolak">Hapus</button>
     </form>
   );
 }
@@ -208,7 +208,7 @@ export function Stars({ score, size = "size-5" }: { score: number; size?: string
   return (
     <span className="inline-flex" aria-label={`${score} dari 5 bintang`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <svg key={i} viewBox="0 0 20 20" className={`${size} ${i <= score ? "text-accent-400" : "text-neutral-200"}`} fill="currentColor" aria-hidden>
+        <svg key={i} viewBox="0 0 20 20" className={`${size} stroke-ink ${i <= score ? "text-accent-400" : "text-transparent"}`} fill="currentColor" strokeWidth="1.2" aria-hidden>
           <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z" />
         </svg>
       ))}
@@ -248,7 +248,7 @@ export function RatingForm({ reportId }: { reportId: number }) {
               onClick={() => setScore(i)}
               className="p-0.5"
             >
-              <svg viewBox="0 0 20 20" className={`size-8 transition ${i <= shown ? "text-accent-400" : "text-neutral-200"}`} fill="currentColor" aria-hidden>
+              <svg viewBox="0 0 20 20" className={`size-8 stroke-ink transition ${i <= shown ? "text-accent-400" : "text-transparent"}`} fill="currentColor" strokeWidth="1.2" aria-hidden>
                 <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z" />
               </svg>
             </button>

@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-jakarta);
+  /* Gaya "Papan Warga": kertas krem, tinta hijau tua, kuning rambu. */
+  --font-sans: var(--font-public);
+  --font-display: var(--font-barlow);
 
-  --color-brand-50: #eefbf6;
-  --color-brand-100: #d5f5e8;
-  --color-brand-200: #aeead4;
-  --color-brand-500: #1f9d74;
-  --color-brand-600: #12805e;
-  --color-brand-700: #10664d;
-  --color-brand-900: #0b3b2e;
-  --color-accent-400: #f6b73c;
-  --color-accent-500: #ec9f12;
+  --color-brand-50: #e7efe9;
+  --color-brand-100: #cfe0d5;
+  --color-brand-200: #a9c8b5;
+  --color-brand-500: #157049;
+  --color-brand-600: #0e5a3b;
+  --color-brand-700: #0a4630;
+  --color-brand-800: #08392a;
+  --color-brand-900: #0b2f21;
+  --color-accent-400: #f2c230; /* kuning rambu */
+  --color-accent-500: #dcab17;
 
-  /* Token semantik: pakai ini di komponen, bukan neutral-* atau hex mentah. */
-  --color-canvas: #f7f8f6; /* latar halaman */
-  --color-surface: #ffffff; /* kartu, input */
-  --color-ink: #1b2421; /* teks utama */
-  --color-ink-muted: #4f5855; /* teks pendukung, kontras ±7:1 di putih */
-  --color-ink-subtle: #687370; /* metadata & placeholder, kontras ±4.9:1 di putih */
-  --color-line: #d3d9d6; /* garis input */
-  --color-line-soft: #e8ebe9; /* garis kartu */
+  /* Status laporan */
+  --color-st-diterima: #2d6a9f;
+  --color-st-verifikasi: #6b4fa0;
+  --color-st-diproses: #f2c230;
+  --color-st-diproses-ink: #7a5d00; /* teks "Diproses" di atas kertas */
+  --color-st-selesai: #0e5a3b;
+  --color-st-ditolak: #b8371f;
+
+  /* Token semantik: pakai ini di komponen, bukan hex mentah. */
+  --color-canvas: #f3efe4; /* kertas, latar halaman */
+  --color-surface: #fbf9f3; /* isian dan panel */
+  --color-ink: #15211b; /* tinta, teks utama dan garis tegas */
+  --color-ink-muted: #4c554f; /* teks pendukung, kontras ±6,7:1 di kertas */
+  --color-ink-subtle: #5f6762; /* metadata dan placeholder, kontras ±5:1 di kertas */
+  --color-line: #15211b; /* garis tegas */
+  --color-line-soft: #cfc8b6; /* garis pemisah tipis */
+
+  /* Abu-abu bawaan dibuat hangat supaya halaman lama ikut cocok dengan kertas. */
+  --color-neutral-50: #f7f4ec;
+  --color-neutral-100: #ece7da;
+  --color-neutral-200: #ddd6c6;
+  --color-neutral-300: #c3bba8;
+  --color-neutral-400: #958e7f;
+  --color-neutral-500: #5f6762;
+  --color-neutral-600: #4c554f;
+  --color-neutral-700: #39403b;
+  --color-neutral-800: #252b27;
+  --color-neutral-900: #15211b;
+
+  /* Sudut tegas dan tanpa bayangan di seluruh aplikasi. */
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
+  --radius-3xl: 4px;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
 }
 
 :root {
@@ -50,7 +83,7 @@ body {
   height: 28px;
   border-radius: 50% 50% 50% 0;
   background: var(--pin);
-  border: 3px solid white;
+  border: 3px solid var(--color-ink);
   transform: rotate(-45deg);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
 }
@@ -61,6 +94,6 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand-500);
+  outline: 3px solid var(--color-ink);
   outline-offset: 2px;
 }

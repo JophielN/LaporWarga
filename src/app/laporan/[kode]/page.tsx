@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
 import { canViewReport, reporterName } from "@/lib/reports";
 import { ReportsMap } from "@/components/map";
-import { Card, StatusBadge } from "@/components/ui";
+import { Card, SectionLabel, StatusBadge, TicketStamp, btn } from "@/components/ui";
 import { StaffPanel } from "@/components/staff-panel";
 import type { StatusCode } from "@/lib/status";
 import { CommentForm, DeleteCommentButton, RatingForm, Stars, UpvoteButton } from "@/components/engagement";
@@ -83,44 +83,91 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
   const evidence = report.photos.filter((p) => p.kind === "LAPORAN");
   const proof = report.photos.filter((p) => p.kind === "BUKTI_SELESAI");
 
+  const STEPS = [
+    ["DITERIMA", "Diterima"],
+    ["DIVERIFIKASI", "Verifikasi"],
+    ["DIPROSES", "Diproses"],
+    ["SELESAI", "Selesai"],
+  ] as const;
+  const reached = new Set(report.history.map((h) => h.toStatus.code));
+  const rejected = report.status.code === "DITOLAK";
+  const currentIdx = STEPS.findIndex(([c]) => c === report.status.code);
+
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
+    <main className="mx-auto max-w-5xl px-4 pb-12 pt-6 sm:pt-8">
       {baru && isOwner && (
-        <div role="status" className="mb-6 rounded-2xl border border-brand-200 bg-brand-50 p-5">
-          <p className="font-semibold text-brand-900">Laporan terkirim. Terima kasih!</p>
-          <p className="mt-1 text-sm text-brand-700">
-            Simpan nomor tiketmu: <span className="font-mono font-bold">{report.ticketCode}</span>. Petugas akan memverifikasi dalam {report.category.slaHours} jam.
+        <div role="status" className="mb-6 border-[1.5px] border-ink bg-accent-400 p-4">
+          <p className="font-display text-xl font-bold uppercase tracking-[0.04em] text-ink">Laporan terkirim. Terima kasih!</p>
+          <p className="mt-1 text-sm text-ink">
+            Simpan nomor tiketmu: <span className="font-display text-base font-bold tracking-[0.06em]">{report.ticketCode}</span>. Petugas akan memverifikasi dalam{" "}
+            {report.category.slaHours} jam.
           </p>
         </div>
       )}
 
-      <Link href={backHref} className="text-sm font-medium text-brand-700 hover:underline">
+      <Link href={backHref} className="font-display text-[15px] font-bold uppercase tracking-[0.08em] text-ink hover:underline">
         ← {backLabel}
       </Link>
 
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="font-mono text-sm text-neutral-500">{report.ticketCode}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">{report.title}</h1>
+      <header className="mt-4 border-b-2 border-ink pb-5">
+        <TicketStamp code={report.ticketCode} size="lg" label="Tiket" />
+        <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.02] text-ink [overflow-wrap:anywhere] sm:text-5xl">{report.title}</h1>
+        <p className="mt-2 text-ink-muted">
+          {report.category.name} · {report.area?.name ?? "Tanpa wilayah"} · dilaporkan {reporterName(report, viewer)}, {dateTime.format(report.createdAt)}
+        </p>
+
+        {/* Alur status: kotak tinta = sudah lewat, kuning = tahap sekarang */}
+        <ol className="mt-5 grid grid-cols-4 border-[1.5px] border-ink" aria-label="Tahap penanganan">
+          {STEPS.map(([code, label], i) => {
+            const done = !rejected && (i < currentIdx || report.status.code === "SELESAI");
+            const now = !rejected && i === currentIdx && code !== "SELESAI";
+            const passed = rejected && reached.has(code);
+            const dark = done || passed;
+            return (
+              <li
+                key={code}
+                aria-current={now ? "step" : undefined}
+                className={`flex flex-col items-center gap-0.5 px-1 py-2 text-center ${i < 3 ? "border-r-[1.5px] border-ink" : ""} ${
+                  dark ? "bg-ink" : now ? "bg-accent-400" : ""
+                }`}
+              >
+                <span className={`font-display text-xl font-extrabold leading-none ${dark ? "text-accent-400" : "text-ink"}`}>{i + 1}</span>
+                <span className={`font-display text-[13px] font-bold uppercase tracking-[0.06em] ${dark ? "text-canvas" : "text-ink"}`}>{label}</span>
+              </li>
+            );
+          })}
+        </ol>
+        {rejected && (
+          <p className="mt-2 border-[1.5px] border-st-ditolak px-3 py-2 font-display text-[15px] font-bold uppercase tracking-[0.06em] text-st-ditolak">
+            Laporan ditolak. Alasannya ada di kronologi.
+          </p>
+        )}
+
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <UpvoteButton
+            reportId={report.id}
+            count={report._count.upvotes}
+            active={!!myUpvote}
+            mode={!viewer ? "guest" : isOwner ? "owner" : "can-vote"}
+          />
+          <a href="#diskusi" className={btn({ variant: "secondary" })}>
+            Komentar · {report.comments.length}
+          </a>
         </div>
-        <StatusBadge code={report.status.code} name={report.status.name} />
-      </div>
+      </header>
 
-      <div className="mt-4">
-        <UpvoteButton
-          reportId={report.id}
-          count={report._count.upvotes}
-          active={!!myUpvote}
-          mode={!viewer ? "guest" : isOwner ? "owner" : "can-vote"}
-        />
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-6">
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
+        <div className="min-w-0 space-y-8">
           {evidence.length > 0 && (
             <div className={`grid gap-2 ${evidence.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
               {evidence.map((p, i) => (
-                <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className={`overflow-hidden rounded-2xl bg-neutral-200 ${evidence.length === 3 && i === 0 ? "col-span-2" : ""}`}>
+                <a
+                  key={p.id}
+                  href={p.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`overflow-hidden border-[1.5px] border-ink bg-neutral-200 ${evidence.length === 3 && i === 0 ? "col-span-2" : ""}`}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.url} alt={`Foto laporan ${i + 1}`} className="aspect-video size-full object-cover" />
                 </a>
@@ -128,107 +175,109 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
             </div>
           )}
 
-          <Card className="p-5 sm:p-6">
-            <h2 className="font-semibold text-neutral-900">Deskripsi</h2>
-            <p className="mt-2 whitespace-pre-line text-neutral-700">{report.description}</p>
-          </Card>
+          <section>
+            <SectionLabel>Cerita warga</SectionLabel>
+            <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-ink [overflow-wrap:anywhere]">{report.description}</p>
+          </section>
 
           {proof.length > 0 && (
-            <Card className="p-5 sm:p-6">
-              <h2 className="font-semibold text-neutral-900">Foto bukti penyelesaian</h2>
+            <section>
+              <SectionLabel>Foto bukti penyelesaian</SectionLabel>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {proof.map((p) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={p.id} src={p.url} alt="Bukti penyelesaian" className="aspect-video w-full rounded-xl object-cover" />
+                  <img key={p.id} src={p.url} alt="Bukti penyelesaian" className="aspect-video w-full border-[1.5px] border-ink object-cover" />
                 ))}
               </div>
-            </Card>
+            </section>
           )}
 
-          <Card className="p-5 sm:p-6">
-            <h2 className="font-semibold text-neutral-900">Perjalanan laporan</h2>
-            <ol className="mt-4 space-y-0">
-              {report.history.map((h, i) => {
-                const last = i === report.history.length - 1;
-                return (
-                  <li key={h.id} className="relative flex gap-4 pb-6 last:pb-0">
-                    {!last && <span className="absolute left-[7px] top-5 h-full w-px bg-neutral-200" aria-hidden />}
-                    <span className={`relative mt-1 size-[15px] shrink-0 rounded-full border-[3px] ${last ? "border-brand-600 bg-brand-100" : "border-neutral-300 bg-white"}`} aria-hidden />
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge code={h.toStatus.code} name={h.toStatus.name} />
-                        <time className="text-xs text-neutral-500">{dateTime.format(h.createdAt)}</time>
-                      </div>
-                      {h.note && <p className="mt-1.5 text-sm text-neutral-700">{h.note}</p>}
-                      <p className="mt-1 text-xs text-neutral-500">
-                        oleh {h.changedBy.role.name === "warga" ? "pelapor" : `${h.changedBy.name} (${h.changedBy.role.name})`}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
+          <section>
+            <SectionLabel className="border-b-2 border-ink pb-2">Kronologi</SectionLabel>
+            <ol>
+              {report.history.map((h) => (
+                <li key={h.id} className="grid grid-cols-[104px_minmax(0,1fr)] gap-3 border-b border-ink py-3 sm:grid-cols-[136px_minmax(0,1fr)]">
+                  <time className="font-display text-[15px] font-semibold uppercase leading-snug tracking-[0.04em] text-ink-muted">{dateTime.format(h.createdAt)}</time>
+                  <div className="min-w-0">
+                    <StatusBadge code={h.toStatus.code} name={h.toStatus.name} />
+                    {h.note && <p className="mt-1 text-[15px] text-ink [overflow-wrap:anywhere]">{h.note}</p>}
+                    <p className="mt-0.5 text-sm text-ink-subtle">
+                      oleh {h.changedBy.role.name === "warga" ? "pelapor" : `${h.changedBy.name} (${h.changedBy.role.name})`}
+                    </p>
+                  </div>
+                </li>
+              ))}
             </ol>
-          </Card>
+          </section>
 
           {report.status.code === "SELESAI" && (report.rating || isOwner) && (
-            <Card className="p-5 sm:p-6">
-              <h2 className="font-semibold text-neutral-900">Penilaian pelapor</h2>
+            <section>
+              <SectionLabel>Penilaian pelapor</SectionLabel>
               {report.rating ? (
-                <div className="mt-3">
+                <div className="mt-2">
                   <div className="flex items-center gap-2">
                     <Stars score={report.rating.score} />
-                    <span className="text-sm font-medium text-neutral-700">{report.rating.score}/5</span>
+                    <span className="font-display text-lg font-bold text-ink">{report.rating.score}/5</span>
                   </div>
-                  {report.rating.review && <p className="mt-2 text-sm text-neutral-700">&ldquo;{report.rating.review}&rdquo;</p>}
+                  {report.rating.review && <p className="mt-2 text-ink">&ldquo;{report.rating.review}&rdquo;</p>}
                 </div>
               ) : (
-                <div className="mt-3">
-                  <p className="mb-3 text-sm text-neutral-600">Laporanmu sudah selesai. Seberapa puas kamu dengan penanganannya?</p>
+                <div className="mt-2">
+                  <p className="mb-3 text-sm text-ink-muted">Laporanmu sudah selesai. Seberapa puas kamu dengan penanganannya?</p>
                   <RatingForm reportId={report.id} />
                 </div>
               )}
-            </Card>
+            </section>
           )}
 
-          <Card className="p-5 sm:p-6">
-            <h2 id="diskusi" className="scroll-mt-24 font-semibold text-neutral-900">Diskusi <span className="font-normal text-neutral-500">({report.comments.length})</span></h2>
-            <ul className="mt-4 space-y-4">
+          <section>
+            <SectionLabel id="diskusi" className="scroll-mt-24 border-b-2 border-ink pb-2">
+              Diskusi · {report.comments.length}
+            </SectionLabel>
+            <ul>
               {report.comments.map((c) => {
                 const staffComment = c.user.role.name !== "warga";
                 return (
-                  <li key={c.id} className="flex gap-3">
+                  <li key={c.id} className="flex gap-3 border-b border-line-soft py-3">
                     <span
-                      className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${staffComment ? "bg-brand-600 text-white" : "bg-neutral-200 text-neutral-700"}`}
+                      className={`grid size-9 shrink-0 place-items-center border-[1.5px] border-ink font-display text-base font-bold ${staffComment ? "bg-ink text-accent-400" : "bg-surface text-ink"}`}
                       aria-hidden
                     >
                       {commentAuthor(c).charAt(0).toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-sm font-semibold text-neutral-900">{commentAuthor(c)}</span>
-                        {staffComment && <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[11px] font-semibold text-brand-800">{c.user.role.label}</span>}
-                        <time className="text-xs text-neutral-500">{dateTime.format(c.createdAt)}</time>
+                        <span className="text-sm font-semibold text-ink">{commentAuthor(c)}</span>
+                        {staffComment && (
+                          <span className="bg-ink px-1.5 font-display text-xs font-bold uppercase tracking-[0.06em] text-accent-400">{c.user.role.label}</span>
+                        )}
+                        <time className="text-xs text-ink-subtle">{dateTime.format(c.createdAt)}</time>
                         {viewer && (viewer.id === c.userId || viewer.role === "admin") && (
-                          <span className="ml-auto"><DeleteCommentButton commentId={c.id} /></span>
+                          <span className="ml-auto">
+                            <DeleteCommentButton commentId={c.id} />
+                          </span>
                         )}
                       </div>
-                      <p className="mt-1 whitespace-pre-line break-words text-sm text-neutral-700">{c.body}</p>
+                      <p className="mt-1 whitespace-pre-line break-words text-[15px] text-ink">{c.body}</p>
                     </div>
                   </li>
                 );
               })}
-              {report.comments.length === 0 && <li className="text-sm text-neutral-500">Belum ada komentar.</li>}
+              {report.comments.length === 0 && <li className="py-3 text-sm text-ink-subtle">Belum ada komentar.</li>}
             </ul>
-            <div className="mt-5 border-t border-black/5 pt-4">
+            <div className="mt-4">
               {viewer ? (
                 <CommentForm reportId={report.id} />
               ) : (
-                <p className="text-sm text-neutral-600">
-                  <Link href="/masuk" className="font-semibold text-brand-700 hover:underline">Masuk</Link> untuk ikut berdiskusi.
+                <p className="text-sm text-ink-muted">
+                  <Link href="/masuk" className="font-semibold text-brand-700 underline">
+                    Masuk
+                  </Link>{" "}
+                  untuk ikut berdiskusi.
                 </p>
               )}
             </div>
-          </Card>
+          </section>
         </div>
 
         <aside className="space-y-6">
@@ -254,27 +303,28 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
                 href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="block border-t border-black/5 px-4 py-2.5 text-sm font-medium text-brand-700 hover:bg-neutral-50"
+                className="block border-t-[1.5px] border-ink px-4 py-2.5 font-display text-[15px] font-bold uppercase tracking-[0.06em] text-ink hover:bg-ink/5"
               >
                 Buka di peta besar ↗
               </a>
             </Card>
           )}
 
-          <Card className="p-5">
-            <dl className="space-y-3 text-sm">
+          <Card>
+            <SectionLabel className="border-b-[1.5px] border-ink px-4 py-2.5">Data laporan</SectionLabel>
+            <dl className="text-sm">
               {[
-                ["Kategori", `${report.category.icon ?? ""} ${report.category.name}`],
+                ["Kategori", report.category.name],
                 ["Ditangani oleh", report.category.agency?.name ?? "-"],
                 ["Wilayah", report.area?.name ?? "-"],
                 ["Alamat / patokan", report.address ?? "-"],
                 ["Pelapor", reporterName(report, viewer)],
                 ...(isStaff ? [["Petugas", report.assignedTo?.name ?? "Belum ditugaskan"], ["Tampil di publik", report.isPublic ? "Ya" : "Tidak"]] : []),
-                ["Dilaporkan", dateTime.format(report.createdAt)],
+                ["Target respons", `${report.category.slaHours} jam`],
               ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4">
-                  <dt className="text-neutral-500">{k}</dt>
-                  <dd className="text-right font-medium text-neutral-900">{v}</dd>
+                <div key={k} className="flex justify-between gap-4 border-b border-line-soft px-4 py-2.5 last:border-b-0">
+                  <dt className="text-ink-muted">{k}</dt>
+                  <dd className="text-right font-semibold text-ink">{v}</dd>
                 </div>
               ))}
             </dl>
