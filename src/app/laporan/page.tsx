@@ -7,8 +7,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { MapPoint } from "@/lib/geo";
 import { ReportsMap } from "@/components/map";
 import { FeedUpvote, ShareButton } from "@/components/engagement";
-import { ReportRow } from "@/components/report-row";
-import { Card, SectionLabel, btn, field, timeAgo } from "@/components/ui";
+import { ReportPost } from "@/components/report-post";
+import { Avatar, Card, SectionLabel, btn, field } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Laporan publik" };
 
@@ -85,6 +85,13 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
         status: { select: { code: true, name: true } },
         photos: { where: { kind: "LAPORAN" }, take: 4, orderBy: { id: "asc" }, select: { url: true } },
         _count: { select: { upvotes: true, comments: true } },
+        // Kabar terbaru dari petugas/admin, ditampilkan sebagai balasan di bawah laporan.
+        history: {
+          where: { changedBy: { role: { name: { in: ["petugas", "admin"] } } } },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { note: true, createdAt: true, toStatus: { select: { code: true, name: true } }, changedBy: { select: { name: true, role: { select: { label: true } } } } },
+        },
       },
     }),
     prisma.report.findMany({
@@ -175,38 +182,54 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
 
   const statusChips = [{ code: "", name: "Semua" }, ...statuses];
 
-  return (
-    <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-      {/* ---------- Daftar ---------- */}
-      <section aria-labelledby="feed-title" className="min-w-0">
-        <div className="flex items-end justify-between gap-4 pb-3 pt-8">
-          <h1 id="feed-title" className="font-display text-4xl font-extrabold uppercase leading-none text-ink sm:text-5xl">
-            Laporan warga
-          </h1>
-          <span className="pb-1 font-display text-[15px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-            {total} laporan{filtered ? " sesuai filter" : ""}
-          </span>
-        </div>
+  const tabCls = (on: boolean) =>
+    `flex min-h-10 flex-1 items-center justify-center rounded-xl text-sm font-medium transition-colors ${on ? "bg-white text-ink shadow-sm" : "text-ink-subtle hover:text-ink"}`;
 
-        <div className="sticky top-16 z-20 -mx-4 border-y-2 border-ink bg-canvas px-4">
-          <nav aria-label="Urutkan laporan" className="flex gap-6">
-            {tabs.map((t) => (
-              <Link
-                key={t.label}
-                href={t.href}
-                aria-current={t.active ? "page" : undefined}
-                className={`relative flex min-h-12 items-center font-display text-[17px] uppercase tracking-[0.08em] ${
-                  t.active ? "font-bold text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-ink" : "font-medium text-ink-subtle hover:text-ink"
-                } ${t.mobileOnly ? "lg:hidden" : ""}`}
-              >
-                {t.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+  return (
+    <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-3 pb-10 pt-4 sm:px-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {/* ---------- Utas laporan ---------- */}
+      <section aria-labelledby="feed-title" className="min-w-0 space-y-3">
+        <h1 id="feed-title" className="sr-only">
+          Laporan warga
+        </h1>
+
+        {/* Pencarian (HP) */}
+        <form method="get" action="/laporan" className="lg:hidden">
+          {urut && <input type="hidden" name="urut" value={urut} />}
+          {status && <input type="hidden" name="status" value={status} />}
+          {kategori && <input type="hidden" name="kategori" value={kategori} />}
+          {wilayah && <input type="hidden" name="wilayah" value={wilayah} />}
+          <label className="glass flex items-center gap-2 rounded-2xl px-3.5">
+            <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-ink-subtle" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input name="q" defaultValue={q} placeholder="Cari laporan atau LW-2026-…" aria-label="Cari laporan" className="min-h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-subtle" />
+          </label>
+        </form>
+
+        {/* Saring kategori & kelurahan (HP); di layar lebar ada di kolom kanan */}
+        <details className="glass group rounded-2xl lg:hidden" open={Boolean(kategori || wilayah) || undefined}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+            Saring kategori dan kelurahan
+            <span className="text-ink-subtle transition-transform group-open:rotate-180" aria-hidden>
+              ▾
+            </span>
+          </summary>
+          <div className="px-3 pb-3">{filterForm}</div>
+        </details>
+
+        {/* Urutan */}
+        <nav aria-label="Urutkan laporan" className="glass sticky top-[72px] z-20 flex gap-1 rounded-2xl p-1">
+          {tabs.map((t) => (
+            <Link key={t.label} href={t.href} aria-current={t.active ? "page" : undefined} className={`${tabCls(t.active)} ${t.mobileOnly ? "lg:hidden" : ""}`}>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
 
         {/* Saring status */}
-        <div className="-mx-4 flex gap-2 overflow-x-auto border-b border-ink px-4 py-3 [scrollbar-width:none]">
+        <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]">
           {statusChips.map((s) => {
             const active = status === s.code;
             return (
@@ -214,50 +237,44 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
                 key={s.code || "all"}
                 href={hrefWith(current, { status: s.code })}
                 aria-current={active ? "true" : undefined}
-                className={`inline-flex min-h-9 shrink-0 items-center border-[1.5px] border-ink px-3 font-display text-[15px] font-semibold uppercase tracking-[0.06em] ${
-                  active ? "bg-ink text-accent-400" : "text-ink hover:bg-ink/5"
-                }`}
+                className={`inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm font-medium ${active ? "bg-ink text-white" : "glass text-ink"}`}
               >
                 {s.name}
               </Link>
             );
           })}
+          {(activeCategory || activeArea) && (
+            <Link href={hrefWith(current, { kategori: "", wilayah: "" })} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-brand-600 px-3.5 text-sm font-medium text-white">
+              {[activeCategory?.name, activeArea?.name].filter(Boolean).join(" · ")} <span aria-hidden>×</span>
+              <span className="sr-only">hapus saringan</span>
+            </Link>
+          )}
         </div>
 
-        {/* Pencarian & filter di HP; di layar lebar pindah ke kolom kanan */}
-        <details className="group -mx-4 border-b border-ink lg:hidden" open={filtered || undefined}>
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-display text-[15px] font-bold uppercase tracking-[0.08em] text-ink [&::-webkit-details-marker]:hidden">
-            <span className="inline-flex items-center gap-2">
-              Cari dan saring
-              {(activeCategory || activeArea || q) && (
-                <span className="bg-accent-400 px-1.5 font-sans text-xs font-semibold normal-case tracking-normal text-ink">
-                  {[q && `"${q}"`, activeCategory?.name, activeArea?.name].filter(Boolean).join(" · ")}
-                </span>
-              )}
-            </span>
-            <span className="text-lg transition-transform group-open:rotate-180" aria-hidden>
-              ▾
-            </span>
-          </summary>
-          <div className="px-4 pb-4">{filterForm}</div>
-        </details>
-
         {tampilan === "peta" ? (
-          <div className="-mx-4 h-[calc(100dvh-17rem)] min-h-96 border-b-2 border-ink">
-            <ReportsMap points={mapPoints} />
+          <div className="glass h-[calc(100dvh-15rem)] min-h-96 overflow-hidden rounded-3xl p-1">
+            <div className="size-full overflow-hidden rounded-[20px]">
+              <ReportsMap points={mapPoints} />
+            </div>
           </div>
         ) : (
-          <>
+          <div className="glass overflow-hidden rounded-3xl">
             {canReport && (
-              <Link href="/lapor" className="-mx-4 flex items-center justify-between gap-4 border-b border-ink bg-accent-400 px-4 py-3 hover:bg-accent-500">
-                <span className="text-[15px] font-semibold text-ink">Ada masalah di sekitarmu?</span>
-                <span className="font-display text-[17px] font-bold uppercase tracking-[0.08em] text-ink">Lapor →</span>
-              </Link>
+              <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 py-3">
+                {viewer ? <Avatar name={viewer.name} seed={viewer.id} /> : <Avatar name="" seed={0} anonymous />}
+                <Link href="/lapor" className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-ink">{viewer?.name ?? "Warga"}</span>
+                  <span className="block truncate text-[15px] text-ink-subtle">Ada masalah di sekitarmu?</span>
+                </Link>
+                <Link href="/lapor" className="rounded-full border border-black/15 px-4 py-2 text-sm font-semibold text-ink hover:bg-black/5">
+                  Lapor
+                </Link>
+              </div>
             )}
 
             {reports.length === 0 ? (
-              <div className="py-16 text-center">
-                <p className="font-display text-2xl font-bold uppercase text-ink">Belum ada laporan di sini</p>
+              <div className="px-6 py-16 text-center">
+                <p className="text-lg font-semibold text-ink">Belum ada laporan di sini</p>
                 <p className="mt-1 text-ink-muted">Coba ubah saringan atau kata kunci pencarian.</p>
                 {filtered && (
                   <Link href="/laporan" className={btn({ variant: "secondary", size: "sm", className: "mt-4" })}>
@@ -266,28 +283,32 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
                 )}
               </div>
             ) : (
-              <ol className="-mx-4">
+              <ol>
                 {reports.map((r) => {
                   const href = `/laporan/${r.ticketCode}`;
+                  const name = reporterName(r, viewer);
+                  const last = r.history[0];
                   return (
                     <li key={r.id}>
-                      <ReportRow
+                      <ReportPost
                         href={href}
                         ticketCode={r.ticketCode}
                         title={r.title}
                         description={r.description}
                         status={r.status}
-                        photoUrl={r.photos[0]?.url}
-                        categorySlug={r.category.slug}
-                        meta={
-                          <>
-                            <Link href={hrefWith(current, { kategori: r.category.slug })} className="relative z-10 font-semibold text-brand-700 hover:underline">
-                              {r.category.name}
-                            </Link>
-                            {` · ${r.area?.name.replace(/^Kelurahan /, "") ?? "-"} · `}
-                            <time dateTime={r.createdAt.toISOString()}>{timeAgo(r.createdAt)}</time>
-                            {` · ${reporterName(r, viewer)}`}
-                          </>
+                        photos={r.photos.map((p) => p.url)}
+                        place={r.area?.name.replace(/^Kelurahan /, "")}
+                        createdAt={r.createdAt}
+                        author={{ name, seed: r.userId, anonymous: name.startsWith("Warga (anonim)") }}
+                        tag={
+                          <Link href={hrefWith(current, { kategori: r.category.slug })} className="relative z-10 text-xs font-medium text-brand-700 hover:underline">
+                            #{r.category.name.replace(/[^A-Za-z0-9]+/g, "")}
+                          </Link>
+                        }
+                        reply={
+                          last
+                            ? { name: last.changedBy.name, roleLabel: last.changedBy.role.label, text: last.note, createdAt: last.createdAt, status: last.toStatus }
+                            : null
                         }
                         actions={
                           <>
@@ -300,7 +321,7 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
                             <Link
                               href={`${href}#diskusi`}
                               aria-label={`${r._count.comments} komentar`}
-                              className="inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-semibold text-ink-subtle hover:bg-ink/5 hover:text-ink"
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-ink-subtle hover:bg-black/5 hover:text-ink"
                             >
                               <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
                                 <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
@@ -316,63 +337,66 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
                 })}
               </ol>
             )}
+          </div>
+        )}
 
-            {pages > 1 && (
-              <nav className="flex items-center justify-between gap-2 py-4 text-sm" aria-label="Halaman">
-                {page > 1 ? (
-                  <Link href={hrefWith(current, { hal: page - 1 })} className={btn({ variant: "secondary", size: "sm" })}>
-                    ← Lebih baru
-                  </Link>
-                ) : (
-                  <span />
-                )}
-                <span className="font-display text-[15px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-                  Hal. {page} / {pages}
-                </span>
-                {page < pages ? (
-                  <Link href={hrefWith(current, { hal: page + 1 })} className={btn({ variant: "secondary", size: "sm" })}>
-                    Lebih lama →
-                  </Link>
-                ) : (
-                  <span />
-                )}
-              </nav>
+        {tampilan !== "peta" && pages > 1 && (
+          <nav className="flex items-center justify-between gap-2" aria-label="Halaman">
+            {page > 1 ? (
+              <Link href={hrefWith(current, { hal: page - 1 })} className={btn({ variant: "secondary", size: "sm" })}>
+                ← Lebih baru
+              </Link>
+            ) : (
+              <span />
             )}
-          </>
+            <span className="font-mono text-sm text-ink-subtle">
+              {page} / {pages}
+            </span>
+            {page < pages ? (
+              <Link href={hrefWith(current, { hal: page + 1 })} className={btn({ variant: "secondary", size: "sm" })}>
+                Lebih lama →
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
         )}
       </section>
 
       {/* ---------- Kolom kanan (layar lebar) ---------- */}
       <aside className="hidden lg:block">
-        <div className="sticky top-20 space-y-5 pt-8">
+        <div className="sticky top-[84px] space-y-4">
           <Card className="p-4">
             <SectionLabel className="mb-3">Cari dan saring</SectionLabel>
             {filterForm}
+            <p className="mt-3 text-sm text-ink-subtle">
+              {total} laporan{filtered ? " sesuai saringan" : ""}
+            </p>
           </Card>
 
-          <Card className="overflow-hidden">
-            <div className="flex items-center justify-between border-b-[1.5px] border-ink px-4 py-2.5">
+          <Card className="overflow-hidden p-1">
+            <div className="flex items-center justify-between px-3 py-2">
               <SectionLabel>Peta laporan</SectionLabel>
-              <span className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-ink-subtle">{mapPoints.length} titik</span>
+              <span className="font-mono text-xs text-ink-subtle">{mapPoints.length} titik</span>
             </div>
-            <div className="h-64">
+            <div className="h-64 overflow-hidden rounded-xl">
               <ReportsMap points={mapPoints} />
             </div>
           </Card>
 
           {topics.length > 0 && (
-            <Card>
-              <SectionLabel className="border-b-[1.5px] border-ink px-4 py-2.5">Paling banyak dilaporkan</SectionLabel>
+            <Card className="py-2">
+              <SectionLabel className="px-4 pb-1 pt-1">Paling banyak dilaporkan</SectionLabel>
               <ol>
                 {topics.map((t, i) => (
-                  <li key={t.category.slug} className="border-b border-line-soft last:border-b-0">
+                  <li key={t.category.slug}>
                     <Link
                       href={hrefWith(current, { kategori: t.category.slug })}
-                      className={`flex items-center gap-3 px-4 py-2.5 hover:bg-ink/5 ${kategori === t.category.slug ? "bg-accent-400" : ""}`}
+                      className={`flex items-center gap-3 px-4 py-2 hover:bg-black/5 ${kategori === t.category.slug ? "bg-brand-50" : ""}`}
                     >
-                      <span className="font-display text-2xl font-extrabold text-ink-subtle">{i + 1}</span>
-                      <span className="flex-1 font-semibold text-ink">{t.category.name}</span>
-                      <span className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-ink-muted">{t.count} laporan</span>
+                      <span className="w-4 font-mono text-sm text-ink-subtle">{i + 1}</span>
+                      <span className="flex-1 font-medium text-ink">{t.category.name}</span>
+                      <span className="font-mono text-xs text-ink-subtle">{t.count}</span>
                     </Link>
                   </li>
                 ))}

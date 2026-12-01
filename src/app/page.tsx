@@ -4,8 +4,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { homeForRole } from "@/lib/session";
 import { PUBLIC_REPORT_WHERE, reporterName } from "@/lib/reports";
 import { CategoryIcon } from "@/components/category-icon";
-import { ReportRow } from "@/components/report-row";
-import { SectionLabel, btn, timeAgo } from "@/components/ui";
+import { ReportPost } from "@/components/report-post";
+import { Card, SectionLabel, btn } from "@/components/ui";
 
 const ACTIVE = ["DITERIMA", "DIVERIFIKASI", "DIPROSES"];
 
@@ -24,6 +24,7 @@ export default async function Home() {
         id: true,
         ticketCode: true,
         title: true,
+        description: true,
         createdAt: true,
         isAnonymous: true,
         userId: true,
@@ -32,6 +33,12 @@ export default async function Home() {
         area: { select: { name: true } },
         status: { select: { code: true, name: true } },
         photos: { where: { kind: "LAPORAN" }, take: 1, orderBy: { id: "asc" }, select: { url: true } },
+        history: {
+          where: { changedBy: { role: { name: { in: ["petugas", "admin"] } } } },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { note: true, createdAt: true, toStatus: { select: { code: true, name: true } }, changedBy: { select: { name: true, role: { select: { label: true } } } } },
+        },
       },
     }),
   ]);
@@ -40,104 +47,97 @@ export default async function Home() {
   const cta = isStaff ? homeForRole(user.role) : "/lapor";
 
   return (
-    <main>
-      {/* Pita kuning: wilayah dan jumlah laporan aktif */}
-      <div className="border-b-2 border-ink bg-accent-400">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2 font-display text-[15px] font-bold uppercase tracking-[0.12em] text-ink">
-          <span className="truncate">{district?.name.replace(/^Kecamatan /, "Kec. ") ?? "Lingkunganmu"}</span>
-          <span className="shrink-0">
-            {active} aktif<span className="hidden sm:inline"> · {done} selesai</span>
-          </span>
-        </div>
-      </div>
-
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-10 md:grid-cols-[1.25fr_1fr] md:py-14">
-        <div>
-          <h1 className="font-display text-[52px] font-extrabold uppercase leading-[0.95] tracking-[0.005em] text-ink sm:text-7xl">
-            Ada yang rusak di jalanmu?
-          </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-muted">
-            Foto, tandai di peta, kirim. Kamu dapat nomor tiket, dan petugas kelurahan mengabari setiap kali laporanmu bergerak.
+    <main className="mx-auto max-w-6xl space-y-5 px-3 pb-10 pt-4 sm:px-4 md:pt-8">
+      <section className="grid gap-5 md:grid-cols-[1.2fr_1fr]">
+        <div className="glass-strong rounded-3xl p-5 sm:p-7">
+          <p className="font-mono text-xs text-ink-subtle">
+            {district?.name ?? "Lingkunganmu"} · {active} aktif · {done} selesai
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href={cta} className={btn({ size: "lg", className: "justify-between gap-8 sm:justify-center" })}>
-              {isStaff ? "Buka dashboard" : "Buat laporan"} <span aria-hidden>→</span>
+          <h1 className="mt-3 text-[34px] font-semibold leading-[1.1] tracking-tight text-ink sm:text-5xl">Ada masalah di sekitarmu?</h1>
+          <p className="mt-3 max-w-lg text-[17px] leading-relaxed text-ink-muted">
+            Foto, tandai di peta, kirim. Kamu dapat nomor tiket, dan setiap kabar dari petugas muncul sebagai balasan di laporanmu.
+          </p>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <Link href={cta} className={btn({ size: "lg" })}>
+              {isStaff ? "Buka dashboard" : "+ Buat laporan"}
             </Link>
-            <Link href="/laporan" className={btn({ variant: "secondary", size: "lg" })}>
-              Lihat laporan warga
+            <Link href="/laporan?tampilan=peta" className={btn({ variant: "secondary", size: "lg" })}>
+              Lihat di peta
             </Link>
           </div>
         </div>
 
-        {/* Alur status sebagai empat kotak, sama dengan yang dilihat di detail laporan */}
-        <div className="self-end">
-          <SectionLabel className="mb-3">Alur laporan</SectionLabel>
-          <ol className="grid grid-cols-4 border-[1.5px] border-ink">
+        <Card className="self-end p-5">
+          <SectionLabel>Alur laporan</SectionLabel>
+          <ol className="mt-3 space-y-3">
             {[
-              ["Diterima", "Masuk sistem, dapat nomor tiket"],
-              ["Verifikasi", "Petugas mengecek lokasi"],
+              ["Diterima", "Masuk sistem, kamu dapat nomor tiket"],
+              ["Diverifikasi", "Petugas mengecek lokasi"],
               ["Diproses", "Ditangani dinas terkait"],
-              ["Selesai", "Ada foto bukti dan catatan"],
+              ["Selesai", "Ada foto bukti dan catatan petugas"],
             ].map(([t, d], i) => (
-              <li key={t} className={`flex flex-col gap-1 p-3 ${i < 3 ? "border-r-[1.5px] border-ink" : ""} ${i === 3 ? "bg-ink text-canvas" : ""}`}>
-                <span className={`font-display text-3xl font-extrabold leading-none ${i === 3 ? "text-accent-400" : "text-ink"}`}>{i + 1}</span>
-                <span className="font-display text-[15px] font-bold uppercase tracking-[0.06em]">{t}</span>
-                <span className={`hidden text-xs leading-snug sm:block ${i === 3 ? "text-canvas/80" : "text-ink-subtle"}`}>{d}</span>
+              <li key={t} className="flex items-start gap-3">
+                <span className={`grid size-6 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold ${i === 3 ? "bg-brand-600 text-white" : "bg-white text-ink"}`}>{i + 1}</span>
+                <span>
+                  <span className="block text-[15px] font-medium text-ink">{t}</span>
+                  <span className="block text-sm text-ink-subtle">{d}</span>
+                </span>
               </li>
             ))}
           </ol>
-        </div>
+        </Card>
       </section>
 
-      <section className="border-t-2 border-ink">
-        <div className="mx-auto max-w-6xl px-4 py-10">
-          <div className="flex items-end justify-between gap-4 border-b-2 border-ink pb-3">
-            <SectionLabel className="text-2xl">Laporan terbaru</SectionLabel>
-            <Link href="/laporan" className="font-display text-[15px] font-bold uppercase tracking-[0.08em] text-brand-700 hover:underline">
-              Semua laporan →
-            </Link>
-          </div>
-          {latest.length === 0 ? (
-            <p className="py-10 text-ink-muted">Belum ada laporan publik. Jadilah yang pertama melapor.</p>
-          ) : (
-            <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 md:gap-x-8">
-              {latest.map((r) => (
-                <ReportRow
+      <section className="glass overflow-hidden rounded-3xl">
+        <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3">
+          <SectionLabel className="text-lg">Kabar terbaru</SectionLabel>
+          <Link href="/laporan" className="text-sm font-semibold text-brand-700 hover:underline">
+            Lihat semua
+          </Link>
+        </div>
+        {latest.length === 0 ? (
+          <p className="px-4 py-10 text-ink-muted">Belum ada laporan publik. Jadilah yang pertama melapor.</p>
+        ) : (
+          <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2">
+            {latest.map((r) => {
+              const name = reporterName(r, user);
+              const last = r.history[0];
+              return (
+                <ReportPost
                   key={r.id}
                   href={`/laporan/${r.ticketCode}`}
                   ticketCode={r.ticketCode}
                   title={r.title}
+                  description={r.description}
                   status={r.status}
-                  photoUrl={r.photos[0]?.url}
-                  categorySlug={r.category.slug}
-                  meta={`${r.category.name} · ${r.area?.name.replace(/^Kelurahan /, "") ?? "-"} · ${timeAgo(r.createdAt)} · ${reporterName(r, user)}`}
+                  photos={r.photos.map((p) => p.url)}
+                  place={r.area?.name.replace(/^Kelurahan /, "")}
+                  createdAt={r.createdAt}
+                  author={{ name, seed: r.userId, anonymous: name.startsWith("Warga (anonim)") }}
+                  reply={last ? { name: last.changedBy.name, roleLabel: last.changedBy.role.label, text: last.note, createdAt: last.createdAt, status: last.toStatus } : null}
                 />
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      <section className="border-t-2 border-ink">
-        <div className="mx-auto max-w-6xl px-4 py-10">
-          <SectionLabel className="border-b-2 border-ink pb-3 text-2xl">Apa yang bisa dilaporkan</SectionLabel>
-          <ul className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
-            {categories.map((c) => (
-              <li key={c.id} className="flex gap-4 border-b border-ink py-4">
-                <span className="grid size-12 shrink-0 place-items-center border-[1.5px] border-ink bg-surface text-ink">
-                  <CategoryIcon slug={c.slug} />
-                </span>
-                <div className="min-w-0">
-                  <h3 className="font-display text-xl font-bold uppercase tracking-[0.04em] text-ink">{c.name}</h3>
-                  {c.description && <p className="text-sm text-ink-muted">{c.description}</p>}
-                  <p className="mt-1 font-display text-sm font-semibold uppercase tracking-[0.08em] text-brand-700">
-                    Target respons {c.slaHours} jam
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <section>
+        <SectionLabel className="px-1 pb-2 text-lg">Apa yang bisa dilaporkan</SectionLabel>
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((c) => (
+            <li key={c.id} className="glass flex gap-3 rounded-2xl p-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                <CategoryIcon slug={c.slug} />
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-semibold text-ink">{c.name}</h3>
+                {c.description && <p className="text-sm text-ink-muted">{c.description}</p>}
+                <p className="mt-1 font-mono text-xs text-brand-700">target respons {c.slaHours} jam</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
     </main>
   );

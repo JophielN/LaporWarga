@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
 import { canViewReport, reporterName } from "@/lib/reports";
 import { ReportsMap } from "@/components/map";
-import { Card, SectionLabel, StatusBadge, TicketStamp, btn } from "@/components/ui";
+import { Avatar, Card, SectionLabel, StatusBadge, btn, daysSince } from "@/components/ui";
 import { StaffPanel } from "@/components/staff-panel";
 import type { StatusCode } from "@/lib/status";
 import { CommentForm, DeleteCommentButton, RatingForm, Stars, UpvoteButton } from "@/components/engagement";
@@ -92,134 +92,188 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
   const reached = new Set(report.history.map((h) => h.toStatus.code));
   const rejected = report.status.code === "DITOLAK";
   const currentIdx = STEPS.findIndex(([c]) => c === report.status.code);
+  const reporter = reporterName(report, viewer);
+  const ageDays = daysSince(report.createdAt);
+
+  // Utas: kabar status dari petugas (selain catatan pertama oleh pelapor) dan komentar, urut waktu.
+  type Entry =
+    | { kind: "status"; id: string; at: Date; h: (typeof report.history)[number] }
+    | { kind: "comment"; id: string; at: Date; c: (typeof report.comments)[number] };
+  const entries: Entry[] = [
+    ...report.history.slice(1).map((h) => ({ kind: "status" as const, id: `h${h.id}`, at: h.createdAt, h })),
+    ...report.comments.map((c) => ({ kind: "comment" as const, id: `c${c.id}`, at: c.createdAt, c })),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime());
+
+  const rail = (show: boolean) => (show ? <span className="mt-1.5 min-h-4 w-0.5 flex-1 rounded-full bg-ink/20" aria-hidden /> : null);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-12 pt-6 sm:pt-8">
+    <main className="mx-auto max-w-5xl px-3 pb-10 pt-4 sm:px-4 sm:pt-6">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <Link href={backHref} className="glass inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-brand-700">
+          ‹ {backLabel}
+        </Link>
+        <span className="glass inline-flex min-h-10 items-center rounded-full px-4 font-mono text-sm text-ink">{report.ticketCode}</span>
+      </div>
+
       {baru && isOwner && (
-        <div role="status" className="mb-6 border-[1.5px] border-ink bg-accent-400 p-4">
-          <p className="font-display text-xl font-bold uppercase tracking-[0.04em] text-ink">Laporan terkirim. Terima kasih!</p>
-          <p className="mt-1 text-sm text-ink">
-            Simpan nomor tiketmu: <span className="font-display text-base font-bold tracking-[0.06em]">{report.ticketCode}</span>. Petugas akan memverifikasi dalam{" "}
-            {report.category.slaHours} jam.
+        <div role="status" className="glass-strong mb-4 rounded-2xl border-l-4 !border-l-brand-600 p-4">
+          <p className="font-semibold text-ink">Laporan terkirim. Terima kasih!</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Simpan nomor tiketmu: <span className="font-mono font-semibold text-ink">{report.ticketCode}</span>. Petugas akan memverifikasi dalam {report.category.slaHours} jam, dan
+            kabarnya muncul sebagai balasan di bawah.
           </p>
         </div>
       )}
 
-      <Link href={backHref} className="font-display text-[15px] font-bold uppercase tracking-[0.08em] text-ink hover:underline">
-        ← {backLabel}
-      </Link>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        {/* ---------- Utas ---------- */}
+        <section className="glass-strong min-w-0 overflow-hidden rounded-3xl" aria-label="Utas laporan">
+          {/* Laporan asli */}
+          <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 px-4 pt-4">
+            <div className="flex flex-col items-center">
+              <Avatar name={reporter} seed={report.userId} anonymous={reporter.startsWith("Warga (anonim)")} />
+              {rail(entries.length > 0)}
+            </div>
+            <div className="min-w-0 pb-4">
+              <div className="flex items-baseline gap-2">
+                <span className="truncate font-semibold text-ink">{reporter}</span>
+                <time className="shrink-0 text-sm text-ink-subtle" dateTime={report.createdAt.toISOString()}>
+                  {dateTime.format(report.createdAt)}
+                </time>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <StatusBadge code={report.status.code} name={report.status.name} />
+                {!rejected && report.status.code !== "SELESAI" && (
+                  <span className="font-mono text-xs text-ink-subtle">
+                    hari ke-{ageDays + 1} · target {report.category.slaHours} jam
+                  </span>
+                )}
+                <span className="text-xs font-medium text-brand-700">#{report.category.name.replace(/[^A-Za-z0-9]+/g, "")}</span>
+              </div>
+              <h1 className="mt-2 text-xl font-semibold leading-snug text-ink [overflow-wrap:anywhere] sm:text-2xl">{report.title}</h1>
+              <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-ink [overflow-wrap:anywhere]">{report.description}</p>
+              {report.address && <p className="mt-1 text-sm text-ink-subtle">Lokasi: {report.address}{report.area ? `, ${report.area.name}` : ""}</p>}
 
-      <header className="mt-4 border-b-2 border-ink pb-5">
-        <TicketStamp code={report.ticketCode} size="lg" label="Tiket" />
-        <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.02] text-ink [overflow-wrap:anywhere] sm:text-5xl">{report.title}</h1>
-        <p className="mt-2 text-ink-muted">
-          {report.category.name} · {report.area?.name ?? "Tanpa wilayah"} · dilaporkan {reporterName(report, viewer)}, {dateTime.format(report.createdAt)}
-        </p>
+              {evidence.length > 0 && (
+                <div className={`mt-3 grid gap-1 overflow-hidden rounded-xl ${evidence.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                  {evidence.map((p, i) => (
+                    <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className={`overflow-hidden bg-neutral-100 ${evidence.length === 3 && i === 0 ? "col-span-2" : ""}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.url} alt={`Foto laporan ${i + 1}`} className="aspect-video size-full object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
 
-        {/* Alur status: kotak tinta = sudah lewat, kuning = tahap sekarang */}
-        <ol className="mt-5 grid grid-cols-4 border-[1.5px] border-ink" aria-label="Tahap penanganan">
-          {STEPS.map(([code, label], i) => {
-            const done = !rejected && (i < currentIdx || report.status.code === "SELESAI");
-            const now = !rejected && i === currentIdx && code !== "SELESAI";
-            const passed = rejected && reached.has(code);
-            const dark = done || passed;
+              {/* Tahap penanganan */}
+              <ol className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5" aria-label="Tahap penanganan">
+                {STEPS.map(([code, label], i) => {
+                  const done = !rejected ? i < currentIdx || report.status.code === "SELESAI" : reached.has(code);
+                  const now = !rejected && i === currentIdx && code !== "SELESAI";
+                  return (
+                    <li key={code} aria-current={now ? "step" : undefined} className="flex items-center gap-1.5">
+                      <span
+                        className={`grid size-5 place-items-center rounded-full font-mono text-[11px] font-semibold ${
+                          done ? "bg-brand-600 text-white" : now ? "bg-st-diproses text-white" : "bg-white text-ink-subtle ring-1 ring-black/10"
+                        }`}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className={`text-xs ${done || now ? "font-medium text-ink" : "text-ink-subtle"}`}>{label}</span>
+                    </li>
+                  );
+                })}
+                {rejected && <li className="text-xs font-semibold text-st-ditolak">Ditolak</li>}
+              </ol>
+
+              <div className="relative mt-2 -ml-2 flex flex-wrap items-center gap-1">
+                <UpvoteButton reportId={report.id} count={report._count.upvotes} active={!!myUpvote} mode={!viewer ? "guest" : isOwner ? "owner" : "can-vote"} />
+                <a href="#balas" className={btn({ variant: "ghost", size: "sm" })}>
+                  {report.comments.length} komentar
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Balasan: kabar status dan komentar */}
+          {entries.map((e, idx) => {
+            const last = idx === entries.length - 1;
+            if (e.kind === "status") {
+              const h = e.h;
+              const staff = h.changedBy.role.name !== "warga";
+              const showProof = h.toStatus.code === "SELESAI" && proof.length > 0;
+              return (
+                <div key={e.id} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 px-4">
+                  <div className="flex flex-col items-center">
+                    <span className="grid size-9 place-items-center rounded-full bg-brand-600 text-sm font-semibold text-white" aria-hidden>
+                      {h.changedBy.name.charAt(0).toUpperCase()}
+                    </span>
+                    {rail(!last)}
+                  </div>
+                  <div className="min-w-0 pb-4">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-semibold text-ink">{staff ? h.changedBy.name : "Pelapor"}</span>
+                      {staff && <span className="rounded bg-brand-600 px-1.5 text-[11px] font-semibold capitalize leading-[18px] text-white">{h.changedBy.role.name}</span>}
+                      <time className="text-sm text-ink-subtle">{dateTime.format(h.createdAt)}</time>
+                    </div>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-ink-subtle">
+                      mengubah status jadi <StatusBadge code={h.toStatus.code} name={h.toStatus.name} />
+                    </p>
+                    {h.note && <p className="mt-1 text-[15px] text-ink [overflow-wrap:anywhere]">{h.note}</p>}
+                    {showProof && (
+                      <div className="mt-2 grid grid-cols-2 gap-1 overflow-hidden rounded-xl">
+                        {proof.map((p) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img key={p.id} src={p.url} alt="Bukti penyelesaian" className="aspect-video w-full object-cover" />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+            const c = e.c;
+            const staffComment = c.user.role.name !== "warga";
+            const author = commentAuthor(c);
             return (
-              <li
-                key={code}
-                aria-current={now ? "step" : undefined}
-                className={`flex flex-col items-center gap-0.5 px-1 py-2 text-center ${i < 3 ? "border-r-[1.5px] border-ink" : ""} ${
-                  dark ? "bg-ink" : now ? "bg-accent-400" : ""
-                }`}
-              >
-                <span className={`font-display text-xl font-extrabold leading-none ${dark ? "text-accent-400" : "text-ink"}`}>{i + 1}</span>
-                <span className={`font-display text-[13px] font-bold uppercase tracking-[0.06em] ${dark ? "text-canvas" : "text-ink"}`}>{label}</span>
-              </li>
+              <div key={e.id} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 px-4">
+                <div className="flex flex-col items-center">
+                  {staffComment ? (
+                    <span className="grid size-9 place-items-center rounded-full bg-brand-600 text-sm font-semibold text-white" aria-hidden>
+                      {author.charAt(0).toUpperCase()}
+                    </span>
+                  ) : (
+                    <Avatar name={author} seed={c.userId} anonymous={author.startsWith("Pelapor (anonim)")} className="size-9" />
+                  )}
+                  {rail(!last)}
+                </div>
+                <div className="min-w-0 pb-4">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-semibold text-ink">{author}</span>
+                    {staffComment && <span className="rounded bg-brand-600 px-1.5 text-[11px] font-semibold leading-[18px] text-white">{c.user.role.label}</span>}
+                    <time className="text-sm text-ink-subtle">{dateTime.format(c.createdAt)}</time>
+                    {viewer && (viewer.id === c.userId || viewer.role === "admin") && (
+                      <span className="ml-auto">
+                        <DeleteCommentButton commentId={c.id} />
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 whitespace-pre-line break-words text-[15px] text-ink">{c.body}</p>
+                </div>
+              </div>
             );
           })}
-        </ol>
-        {rejected && (
-          <p className="mt-2 border-[1.5px] border-st-ditolak px-3 py-2 font-display text-[15px] font-bold uppercase tracking-[0.06em] text-st-ditolak">
-            Laporan ditolak. Alasannya ada di kronologi.
-          </p>
-        )}
-
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <UpvoteButton
-            reportId={report.id}
-            count={report._count.upvotes}
-            active={!!myUpvote}
-            mode={!viewer ? "guest" : isOwner ? "owner" : "can-vote"}
-          />
-          <a href="#diskusi" className={btn({ variant: "secondary" })}>
-            Komentar · {report.comments.length}
-          </a>
-        </div>
-      </header>
-
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
-        <div className="min-w-0 space-y-8">
-          {evidence.length > 0 && (
-            <div className={`grid gap-2 ${evidence.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-              {evidence.map((p, i) => (
-                <a
-                  key={p.id}
-                  href={p.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`overflow-hidden border-[1.5px] border-ink bg-neutral-200 ${evidence.length === 3 && i === 0 ? "col-span-2" : ""}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={`Foto laporan ${i + 1}`} className="aspect-video size-full object-cover" />
-                </a>
-              ))}
-            </div>
-          )}
-
-          <section>
-            <SectionLabel>Cerita warga</SectionLabel>
-            <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-ink [overflow-wrap:anywhere]">{report.description}</p>
-          </section>
-
-          {proof.length > 0 && (
-            <section>
-              <SectionLabel>Foto bukti penyelesaian</SectionLabel>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {proof.map((p) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={p.id} src={p.url} alt="Bukti penyelesaian" className="aspect-video w-full border-[1.5px] border-ink object-cover" />
-                ))}
-              </div>
-            </section>
-          )}
-
-          <section>
-            <SectionLabel className="border-b-2 border-ink pb-2">Kronologi</SectionLabel>
-            <ol>
-              {report.history.map((h) => (
-                <li key={h.id} className="grid grid-cols-[104px_minmax(0,1fr)] gap-3 border-b border-ink py-3 sm:grid-cols-[136px_minmax(0,1fr)]">
-                  <time className="font-display text-[15px] font-semibold uppercase leading-snug tracking-[0.04em] text-ink-muted">{dateTime.format(h.createdAt)}</time>
-                  <div className="min-w-0">
-                    <StatusBadge code={h.toStatus.code} name={h.toStatus.name} />
-                    {h.note && <p className="mt-1 text-[15px] text-ink [overflow-wrap:anywhere]">{h.note}</p>}
-                    <p className="mt-0.5 text-sm text-ink-subtle">
-                      oleh {h.changedBy.role.name === "warga" ? "pelapor" : `${h.changedBy.name} (${h.changedBy.role.name})`}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
 
           {report.status.code === "SELESAI" && (report.rating || isOwner) && (
-            <section>
+            <div className="border-t border-black/[0.06] px-4 py-4">
               <SectionLabel>Penilaian pelapor</SectionLabel>
               {report.rating ? (
                 <div className="mt-2">
                   <div className="flex items-center gap-2">
                     <Stars score={report.rating.score} />
-                    <span className="font-display text-lg font-bold text-ink">{report.rating.score}/5</span>
+                    <span className="font-mono text-sm text-ink">{report.rating.score}/5</span>
                   </div>
-                  {report.rating.review && <p className="mt-2 text-ink">&ldquo;{report.rating.review}&rdquo;</p>}
+                  {report.rating.review && <p className="mt-1 text-ink">&ldquo;{report.rating.review}&rdquo;</p>}
                 </div>
               ) : (
                 <div className="mt-2">
@@ -227,60 +281,29 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
                   <RatingForm reportId={report.id} />
                 </div>
               )}
-            </section>
+            </div>
           )}
 
-          <section>
-            <SectionLabel id="diskusi" className="scroll-mt-24 border-b-2 border-ink pb-2">
-              Diskusi · {report.comments.length}
-            </SectionLabel>
-            <ul>
-              {report.comments.map((c) => {
-                const staffComment = c.user.role.name !== "warga";
-                return (
-                  <li key={c.id} className="flex gap-3 border-b border-line-soft py-3">
-                    <span
-                      className={`grid size-9 shrink-0 place-items-center border-[1.5px] border-ink font-display text-base font-bold ${staffComment ? "bg-ink text-accent-400" : "bg-surface text-ink"}`}
-                      aria-hidden
-                    >
-                      {commentAuthor(c).charAt(0).toUpperCase()}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-sm font-semibold text-ink">{commentAuthor(c)}</span>
-                        {staffComment && (
-                          <span className="bg-ink px-1.5 font-display text-xs font-bold uppercase tracking-[0.06em] text-accent-400">{c.user.role.label}</span>
-                        )}
-                        <time className="text-xs text-ink-subtle">{dateTime.format(c.createdAt)}</time>
-                        {viewer && (viewer.id === c.userId || viewer.role === "admin") && (
-                          <span className="ml-auto">
-                            <DeleteCommentButton commentId={c.id} />
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 whitespace-pre-line break-words text-[15px] text-ink">{c.body}</p>
-                    </div>
-                  </li>
-                );
-              })}
-              {report.comments.length === 0 && <li className="py-3 text-sm text-ink-subtle">Belum ada komentar.</li>}
-            </ul>
-            <div className="mt-4">
-              {viewer ? (
-                <CommentForm reportId={report.id} />
-              ) : (
-                <p className="text-sm text-ink-muted">
-                  <Link href="/masuk" className="font-semibold text-brand-700 underline">
-                    Masuk
-                  </Link>{" "}
-                  untuk ikut berdiskusi.
-                </p>
-              )}
-            </div>
-          </section>
-        </div>
+          {/* Balas */}
+          <div id="balas" className="scroll-mt-24 border-t border-black/[0.06] bg-white/50 px-4 py-3">
+            <h2 id="diskusi" className="sr-only">
+              Balas laporan
+            </h2>
+            {viewer ? (
+              <CommentForm reportId={report.id} />
+            ) : (
+              <p className="text-sm text-ink-muted">
+                <Link href="/masuk" className="font-semibold text-brand-700 underline">
+                  Masuk
+                </Link>{" "}
+                untuk membalas atau mendukung laporan ini.
+              </p>
+            )}
+          </div>
+        </section>
 
-        <aside className="space-y-6">
+        {/* ---------- Samping ---------- */}
+        <aside className="space-y-4">
           {isStaff && viewer && (
             <StaffPanel
               reportId={report.id}
@@ -292,8 +315,8 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
             />
           )}
           {lat !== null && lng !== null && (
-            <Card className="overflow-hidden">
-              <div className="h-56">
+            <Card className="overflow-hidden p-1">
+              <div className="h-56 overflow-hidden rounded-xl">
                 <ReportsMap
                   zoom={17}
                   points={[{ ticketCode: report.ticketCode, title: report.title, lat, lng, statusCode: report.status.code, statusName: report.status.name, categoryName: report.category.name }]}
@@ -303,7 +326,7 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
                 href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="block border-t-[1.5px] border-ink px-4 py-2.5 font-display text-[15px] font-bold uppercase tracking-[0.06em] text-ink hover:bg-ink/5"
+                className="block px-3 py-2.5 text-sm font-semibold text-brand-700 hover:underline"
               >
                 Buka di peta besar ↗
               </a>
@@ -311,20 +334,20 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
           )}
 
           <Card>
-            <SectionLabel className="border-b-[1.5px] border-ink px-4 py-2.5">Data laporan</SectionLabel>
+            <SectionLabel className="px-4 pb-1 pt-3">Data laporan</SectionLabel>
             <dl className="text-sm">
               {[
                 ["Kategori", report.category.name],
                 ["Ditangani oleh", report.category.agency?.name ?? "-"],
                 ["Wilayah", report.area?.name ?? "-"],
                 ["Alamat / patokan", report.address ?? "-"],
-                ["Pelapor", reporterName(report, viewer)],
+                ["Pelapor", reporter],
                 ...(isStaff ? [["Petugas", report.assignedTo?.name ?? "Belum ditugaskan"], ["Tampil di publik", report.isPublic ? "Ya" : "Tidak"]] : []),
                 ["Target respons", `${report.category.slaHours} jam`],
               ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 border-b border-line-soft px-4 py-2.5 last:border-b-0">
-                  <dt className="text-ink-muted">{k}</dt>
-                  <dd className="text-right font-semibold text-ink">{v}</dd>
+                <div key={k} className="flex justify-between gap-4 border-t border-black/[0.06] px-4 py-2.5 first:border-t-0">
+                  <dt className="text-ink-subtle">{k}</dt>
+                  <dd className="text-right font-medium text-ink">{v}</dd>
                 </div>
               ))}
             </dl>

@@ -1,59 +1,80 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Gaya "Papan Warga": kertas krem, tinta hijau tua, kuning rambu. */
-  --font-sans: var(--font-public);
-  --font-display: var(--font-barlow);
+  /* Gaya "Utas Warga": panel kaca putih di atas peta, hijau untuk aksi, huruf IBM Plex. */
+  --font-sans: var(--font-plex);
+  --font-mono: var(--font-plex-mono);
 
-  --color-brand-50: #e7efe9;
-  --color-brand-100: #cfe0d5;
-  --color-brand-200: #a9c8b5;
-  --color-brand-500: #157049;
-  --color-brand-600: #0e5a3b;
-  --color-brand-700: #0a4630;
-  --color-brand-800: #08392a;
-  --color-brand-900: #0b2f21;
-  --color-accent-400: #f2c230; /* kuning rambu */
-  --color-accent-500: #dcab17;
+  --color-brand-50: #e8f4ef;
+  --color-brand-100: #cfe7dc;
+  --color-brand-200: #a3d2be;
+  --color-brand-500: #17936c;
+  --color-brand-600: #12805e;
+  --color-brand-700: #0e6a4e;
+  --color-brand-800: #0b5640;
+  --color-brand-900: #083d2e;
+  /* Sorotan lembut (mint), dipakai di belakang teks gelap. */
+  --color-accent-400: #ddf1e8;
+  --color-accent-500: #c9e8da;
 
   /* Status laporan */
-  --color-st-diterima: #2d6a9f;
-  --color-st-verifikasi: #6b4fa0;
-  --color-st-diproses: #f2c230;
-  --color-st-diproses-ink: #7a5d00; /* teks "Diproses" di atas kertas */
-  --color-st-selesai: #0e5a3b;
-  --color-st-ditolak: #b8371f;
+  --color-st-diterima: #2563a8;
+  --color-st-verifikasi: #6d4fb3;
+  --color-st-diproses: #b7791f;
+  --color-st-diproses-ink: #8a5a12;
+  --color-st-selesai: #12805e;
+  --color-st-ditolak: #c0392b;
 
   /* Token semantik: pakai ini di komponen, bukan hex mentah. */
-  --color-canvas: #f3efe4; /* kertas, latar halaman */
-  --color-surface: #fbf9f3; /* isian dan panel */
-  --color-ink: #15211b; /* tinta, teks utama dan garis tegas */
-  --color-ink-muted: #4c554f; /* teks pendukung, kontras ±6,7:1 di kertas */
-  --color-ink-subtle: #5f6762; /* metadata dan placeholder, kontras ±5:1 di kertas */
-  --color-line: #15211b; /* garis tegas */
-  --color-line-soft: #cfc8b6; /* garis pemisah tipis */
+  --color-canvas: #e6ece4; /* warna dasar peta */
+  --color-surface: #ffffff; /* isian dan panel padat */
+  --color-ink: #101614; /* teks utama */
+  --color-ink-muted: #3f4a45; /* teks pendukung */
+  --color-ink-subtle: #56615c; /* metadata dan placeholder, kontras ±6:1 di putih */
+  --color-line: #c9d3ce; /* garis isian */
+  --color-line-soft: #e1e7e4; /* garis pemisah tipis */
 
-  /* Abu-abu bawaan dibuat hangat supaya halaman lama ikut cocok dengan kertas. */
-  --color-neutral-50: #f7f4ec;
-  --color-neutral-100: #ece7da;
-  --color-neutral-200: #ddd6c6;
-  --color-neutral-300: #c3bba8;
-  --color-neutral-400: #958e7f;
-  --color-neutral-500: #5f6762;
-  --color-neutral-600: #4c554f;
-  --color-neutral-700: #39403b;
-  --color-neutral-800: #252b27;
-  --color-neutral-900: #15211b;
+  /* Abu-abu bawaan dibuat sejuk supaya halaman lama ikut cocok dengan peta. */
+  --color-neutral-50: #f6f8f7;
+  --color-neutral-100: #eef2f0;
+  --color-neutral-200: #dfe5e2;
+  --color-neutral-300: #c7d0cc;
+  --color-neutral-400: #95a09b;
+  --color-neutral-500: #56615c;
+  --color-neutral-600: #46514c;
+  --color-neutral-700: #333c38;
+  --color-neutral-800: #1f2623;
+  --color-neutral-900: #101614;
+}
 
-  /* Sudut tegas dan tanpa bayangan di seluruh aplikasi. */
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 3px;
-  --radius-2xl: 3px;
-  --radius-3xl: 4px;
-  --shadow-sm: 0 0 #0000;
-  --shadow-md: 0 0 #0000;
-  --shadow-lg: 0 0 #0000;
+/* Panel kaca. Ada versi padat untuk browser tanpa blur dan pengguna yang mengurangi transparansi. */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.7);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 6px 22px rgb(16 26 20 / 0.1);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(22px) saturate(1.35);
+}
+@utility glass-strong {
+  background-color: rgb(255 255 255 / 0.84);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 6px 22px rgb(16 26 20 / 0.12);
+  -webkit-backdrop-filter: blur(26px) saturate(1.35);
+  backdrop-filter: blur(26px) saturate(1.35);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background-color: rgb(255 255 255 / 0.95);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong {
+    background-color: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 :root {
@@ -63,6 +84,16 @@
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+}
+
+/* Peta dekoratif di belakang semua halaman; panel kaca melayang di atasnya. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("/latar-peta.svg") 0 0 / 480px 480px repeat;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -83,7 +114,7 @@ body {
   height: 28px;
   border-radius: 50% 50% 50% 0;
   background: var(--pin);
-  border: 3px solid var(--color-ink);
+  border: 3px solid white;
   transform: rotate(-45deg);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
 }
@@ -94,6 +125,6 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid var(--color-brand-600);
   outline-offset: 2px;
 }

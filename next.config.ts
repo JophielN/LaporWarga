@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 // cacheComponents sengaja dimatikan: halaman LaporWarga hampir semuanya
 // bergantung pada sesi login dan data terbaru, jadi dirender per request.
 const nextConfig: NextConfig = {
+  // Supaya dev server bisa dibuka lewat Cloudflare Quick Tunnel (hanya berlaku saat `next dev`).
+  allowedDevOrigins: ["*.trycloudflare.com"],
   experimental: {
     serverActions: {
       // Maks. 3 foto yang sudah dikompres di browser (~1 MB/foto) + field form.

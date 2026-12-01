@@ -14,7 +14,7 @@ function UpvoteInner({ count, active, block }: { count: number; active: boolean;
     <button
       disabled={pending}
       aria-pressed={active}
-      className={btn({ variant: active ? "primary" : "accent", block, className: "disabled:opacity-60" })}
+      className={btn({ variant: active ? "secondary" : "primary", block, className: active ? "text-brand-700 disabled:opacity-60" : "disabled:opacity-60" })}
     >
       {active ? "Kamu mendukung" : "Saya juga alami"} · <span className="tabular-nums">{count}</span>
     </button>
@@ -36,7 +36,7 @@ export function UpvoteButton({
 }) {
   if (mode === "guest") {
     return (
-      <Link href="/masuk" className={btn({ variant: "accent", block })} title="Masuk dulu untuk mendukung">
+      <Link href="/masuk" className={btn({ block })} title="Masuk dulu untuk mendukung">
         Saya juga alami · <span className="tabular-nums">{count}</span>
       </Link>
     );
@@ -59,7 +59,7 @@ export function UpvoteButton({
 // ---------- Aksi ringkas untuk feed ----------
 
 const ACTION_CLS =
-  "group relative z-10 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-semibold transition-colors hover:bg-ink/5";
+  "group relative z-10 inline-flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors hover:bg-black/5";
 
 function ThumbIcon({ filled }: { filled: boolean }) {
   return (
@@ -208,7 +208,7 @@ export function Stars({ score, size = "size-5" }: { score: number; size?: string
   return (
     <span className="inline-flex" aria-label={`${score} dari 5 bintang`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <svg key={i} viewBox="0 0 20 20" className={`${size} stroke-ink ${i <= score ? "text-accent-400" : "text-transparent"}`} fill="currentColor" strokeWidth="1.2" aria-hidden>
+        <svg key={i} viewBox="0 0 20 20" className={`${size} stroke-amber-600 ${i <= score ? "text-amber-400" : "text-transparent"}`} fill="currentColor" strokeWidth="1.2" aria-hidden>
           <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z" />
         </svg>
       ))}
@@ -248,7 +248,7 @@ export function RatingForm({ reportId }: { reportId: number }) {
               onClick={() => setScore(i)}
               className="p-0.5"
             >
-              <svg viewBox="0 0 20 20" className={`size-8 stroke-ink transition ${i <= shown ? "text-accent-400" : "text-transparent"}`} fill="currentColor" strokeWidth="1.2" aria-hidden>
+              <svg viewBox="0 0 20 20" className={`size-8 stroke-amber-600 transition ${i <= shown ? "text-amber-400" : "text-transparent"}`} fill="currentColor" strokeWidth="1.2" aria-hidden>
                 <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z" />
               </svg>
             </button>
