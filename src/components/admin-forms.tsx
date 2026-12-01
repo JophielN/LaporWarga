@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import { btn, field } from "@/components/ui";
 import { createArea, createStaffUser, saveCategory, updateUser, type AdminFormState } from "@/app/actions/admin";
+import { MAX_SLA_HOURS } from "@/lib/status";
 
 const inputCls = field({ size: "sm" });
 const btnCls = btn({ size: "sm" });
@@ -64,8 +65,10 @@ export function CategoryForm({ category, agencies }: { category?: CategoryRowDat
         </select>
       </div>
       <div className="sm:col-span-2">
-        <label className="mb-1 block text-xs font-medium text-neutral-500">Target respons (jam)</label>
-        <input name="slaHours" type="number" min={1} max={720} defaultValue={v?.slaHours ?? category?.slaHours ?? 48} className={inputCls} />
+        <label htmlFor={`sla-${category?.id ?? "baru"}`} className="mb-1 block text-xs font-medium text-neutral-500">
+          Target respons (jam, maksimal {MAX_SLA_HOURS} jam = 2 minggu)
+        </label>
+        <input id={`sla-${category?.id ?? "baru"}`} name="slaHours" type="number" min={1} max={MAX_SLA_HOURS} defaultValue={v?.slaHours ?? category?.slaHours ?? 48} className={inputCls} />
         <Err state={state} name="slaHours" />
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-12">

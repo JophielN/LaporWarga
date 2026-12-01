@@ -5,6 +5,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
+import { MAX_SLA_HOURS } from "@/lib/status";
 
 export type AdminFormState =
   | { ok?: string; error?: string; errors?: Record<string, string[] | undefined>; values?: Record<string, string> }
@@ -39,7 +40,7 @@ const CategorySchema = z.object({
   icon: z.string().trim().max(8, "Ikon maksimal 1 emoji").optional().default(""),
   description: z.string().trim().max(200).optional().default(""),
   agencyId: z.coerce.number().int().positive().optional(),
-  slaHours: z.coerce.number({ error: "Isi angka jam" }).int("Isi angka bulat").min(1, "Minimal 1 jam").max(720, "Maksimal 720 jam"),
+  slaHours: z.coerce.number({ error: "Isi angka jam" }).int("Isi angka bulat").min(1, "Minimal 1 jam").max(MAX_SLA_HOURS, `Maksimal ${MAX_SLA_HOURS} jam (2 minggu)`),
   isSensitive: checkbox,
   isActive: checkbox,
 });

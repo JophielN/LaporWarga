@@ -43,3 +43,6 @@ export const PROOF_REQUIRED: StatusCode[] = ["SELESAI"];
 export function isOverdue(statusCode: string, createdAt: Date, slaHours: number, now = Date.now()) {
   return statusCode === "DITERIMA" && now - createdAt.getTime() > slaHours * 60 * 60 * 1000;
 }
+
+/** Target respons petugas paling lama yang boleh diatur untuk sebuah kategori: 2 minggu. */
+export const MAX_SLA_HOURS = 14 * 24;
