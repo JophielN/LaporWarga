@@ -46,3 +46,9 @@ next-env.d.ts
 
 # foto upload lokal (development)
 /storage
+
+# Konfigurasi asisten/editor lokal, tidak ikut ke repo
+/.claude/
+/.agents/
+/.windsurf/
+/skills-lock.json
