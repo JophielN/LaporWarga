@@ -16,7 +16,7 @@ function UpvoteInner({ count, active, block }: { count: number; active: boolean;
       aria-pressed={active}
       className={btn({ variant: active ? "secondary" : "primary", block, className: active ? "text-brand-700 disabled:opacity-60" : "disabled:opacity-60" })}
     >
-      {active ? "Kamu mendukung" : "Saya juga alami"} · <span className="tabular-nums">{count}</span>
+      {active ? "Kamu mendukung" : "Saya juga alami"}<span className="ml-1.5 rounded-full bg-black/10 px-2 py-0.5 text-xs tabular-nums">{count}</span>
     </button>
   );
 }
@@ -37,7 +37,7 @@ export function UpvoteButton({
   if (mode === "guest") {
     return (
       <Link href="/masuk" className={btn({ block })} title="Masuk dulu untuk mendukung">
-        Saya juga alami · <span className="tabular-nums">{count}</span>
+        Saya juga alami<span className="ml-1.5 rounded-full bg-black/10 px-2 py-0.5 text-xs tabular-nums">{count}</span>
       </Link>
     );
   }

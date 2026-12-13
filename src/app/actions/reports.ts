@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/dal";
 import { MAX_REPORTS_PER_DAY, ticketCode } from "@/lib/reports";
 import { MAX_PHOTOS, checkPhoto, savePhoto } from "@/lib/uploads";
 import { emailNotice } from "@/lib/notify";
+import { resolveAreaFromLocation } from "@/lib/geocode";
 
 export type ReportFormState = { errors?: Record<string, string[] | undefined>; message?: string } | undefined;
 
@@ -14,7 +15,6 @@ const ReportSchema = z.object({
   categoryId: z.coerce.number({ error: "Pilih kategori" }).int().positive("Pilih kategori"),
   title: z.string().trim().min(5, "Judul minimal 5 karakter").max(120, "Judul maksimal 120 karakter"),
   description: z.string().trim().min(20, "Ceritakan kejadiannya minimal 20 karakter").max(2000, "Deskripsi maksimal 2000 karakter"),
-  areaId: z.coerce.number({ error: "Pilih kelurahan" }).int().positive("Pilih kelurahan"),
   address: z.string().trim().max(200, "Alamat maksimal 200 karakter").optional().default(""),
   latitude: z.coerce.number({ error: "Tandai lokasi di peta" }).min(-11, "Lokasi di luar Indonesia").max(6.5, "Lokasi di luar Indonesia"),
   longitude: z.coerce.number({ error: "Tandai lokasi di peta" }).min(94, "Lokasi di luar Indonesia").max(141.5, "Lokasi di luar Indonesia"),
@@ -30,7 +30,6 @@ export async function createReport(_prev: ReportFormState, formData: FormData): 
     categoryId: formData.get("categoryId") || undefined,
     title: formData.get("title") ?? "",
     description: formData.get("description") ?? "",
-    areaId: formData.get("areaId") || undefined,
     address: formData.get("address") ?? "",
     latitude: formData.get("latitude") || undefined,
     longitude: formData.get("longitude") || undefined,
@@ -57,13 +56,8 @@ export async function createReport(_prev: ReportFormState, formData: FormData): 
   if (!parsed.success || errors.photos) return { errors };
   const data = parsed.data;
 
-  // Pastikan kategori & kelurahan valid.
-  const [category, area] = await Promise.all([
-    prisma.category.findFirst({ where: { id: data.categoryId, isActive: true }, select: { id: true } }),
-    prisma.area.findFirst({ where: { id: data.areaId, type: "KELURAHAN" }, select: { id: true } }),
-  ]);
+  const category = await prisma.category.findFirst({ where: { id: data.categoryId, isActive: true }, select: { id: true } });
   if (!category) return { errors: { categoryId: ["Kategori tidak ditemukan"] } };
-  if (!area) return { errors: { areaId: ["Kelurahan tidak ditemukan"] } };
 
   // Batas laporan per hari untuk mencegah spam.
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -71,6 +65,16 @@ export async function createReport(_prev: ReportFormState, formData: FormData): 
   if (recent >= MAX_REPORTS_PER_DAY) {
     return { message: `Batas ${MAX_REPORTS_PER_DAY} laporan per 24 jam sudah tercapai. Coba lagi besok.` };
   }
+
+  // Kelurahan ditentukan dari titik di peta; yang belum terdaftar ditambahkan otomatis.
+  let area: { id: number } | null;
+  try {
+    area = await resolveAreaFromLocation(data.latitude, data.longitude);
+  } catch (e) {
+    console.error("[lapor] kelurahan gagal dicari:", (e as Error).message);
+    return { errors: { latitude: ["Kelurahan belum bisa dikenali dari peta. Coba kirim lagi sebentar lagi."] } };
+  }
+  if (!area) return { errors: { latitude: ["Kelurahan tidak dikenali di titik ini. Geser pin ke lokasi pemukiman terdekat."] } };
 
   const [received, urls] = await Promise.all([
     prisma.reportStatus.findUniqueOrThrow({ where: { code: "DITERIMA" } }),

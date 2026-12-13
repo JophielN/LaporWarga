@@ -17,7 +17,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "LaporWarga", template: "%s · LaporWarga" },
+  title: { default: "LaporWarga", template: "%s | LaporWarga" },
   description: "Laporkan kejadian dan keluhan di lingkunganmu, lalu pantau sampai selesai ditangani.",
   applicationName: "LaporWarga",
   appleWebApp: { capable: true, title: "LaporWarga", statusBarStyle: "default" },
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         <div className="flex-1">{children}</div>
         <footer className="py-6 text-center text-sm text-ink-subtle">
-          <span className="font-mono text-brand-700">LW</span> LaporWarga · suara warga, ditindaklanjuti
+          <span className="font-mono text-brand-700">LW</span> LaporWarga, suara warga yang ditindaklanjuti
         </footer>
       </body>
     </html>

@@ -79,6 +79,166 @@
 
 :root {
   color-scheme: light;
+
+  /* Tema komponen affectUI (src/components/affectui) disamakan dengan gaya LaporWarga. */
+  --aui-font: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --aui-ink: var(--color-ink);
+  --aui-muted: var(--color-ink-subtle);
+  --aui-green: var(--color-brand-500);
+  --aui-ease: var(--ease-smooth-out);
+
+  /* Skala motion bersama (dari skill transitions-polish / transitions.dev). Pakai var(--…), bukan angka lepas. */
+  --duration-stagger: 40ms; /* jeda antar-item */
+  --duration-micro: 80ms;
+  --duration-quick: 150ms; /* hover, ganti menu aktif, tutup */
+  --duration-fast: 250ms; /* buka-tutup accordion, geser */
+  --duration-medium: 350ms;
+  --duration-slow: 400ms; /* panel masuk */
+  --duration-very-slow: 500ms; /* momen penekanan: grafik, judul */
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+  --distance-micro: 4px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --blur-small: 2px;
+  --blur-medium: 3px;
+}
+
+/*
+ * Motion panel admin. Aturan yang dipakai:
+ * - Masuk hanya untuk momen jarang (halaman dibuka); hover dan ganti menu cukup transisi warna ≤150ms.
+ * - Jeda berurutan 40ms per item, total maksimal ±320ms supaya item terakhir tidak terasa telat.
+ * - Hanya transform, opacity, dan filter yang dianimasikan.
+ */
+
+/* Panel konten naik pelan sambil memudar masuk, berurutan lewat --i. */
+@keyframes aui-rise {
+  from {
+    opacity: 0;
+    filter: blur(var(--blur-medium));
+    transform: translateY(var(--distance-medium));
+  }
+}
+.aui-rise {
+  /* backwards: keadaan awal dipakai selama jeda, lalu dilepas setelah selesai (tidak meninggalkan transform). */
+  animation: aui-rise var(--duration-slow) var(--ease-smooth-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 7) * var(--duration-stagger));
+}
+
+/*
+ * Halaman publik: setiap anak langsung .aui-stagger naik berurutan tanpa perlu memberi --i satu per satu.
+ * Anak yang juga .aui-stagger tidak ikut bergerak; isinya yang berurutan, mulai dari --aui-delay.
+ * Anak .aui-still (mis. PageHeader, yang teksnya sudah muncul per kata) juga diam.
+ */
+.aui-stagger > :not(.aui-stagger, .aui-still) {
+  animation: aui-rise var(--duration-slow) var(--ease-smooth-out) backwards;
+  animation-delay: calc(var(--aui-delay, 0ms) + var(--n, 0) * var(--duration-stagger));
+}
+.aui-stagger > :nth-child(1) { --n: 0; }
+.aui-stagger > :nth-child(2) { --n: 1; }
+.aui-stagger > :nth-child(3) { --n: 2; }
+.aui-stagger > :nth-child(4) { --n: 3; }
+.aui-stagger > :nth-child(5) { --n: 4; }
+.aui-stagger > :nth-child(6) { --n: 5; }
+.aui-stagger > :nth-child(7) { --n: 6; }
+/* Maksimal 7 langkah supaya item terakhir tidak terasa telat. */
+.aui-stagger > :nth-child(n + 8) { --n: 7; }
+
+/* Sidebar admin: panel masuk dari kiri, lalu kepala, judul grup, dan menu menyusul dengan gerakan yang sama. */
+@keyframes aui-sidebar-in {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+@keyframes aui-nav-item-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--blur-small));
+    transform: translateX(calc(var(--distance-base) * -1));
+  }
+}
+.aui-sidebar-in {
+  animation: aui-sidebar-in var(--duration-slow) var(--ease-smooth-out) both;
+}
+.aui-sidebar-in .aui-nav-item {
+  animation: aui-nav-item-in var(--duration-slow) var(--ease-smooth-out) both;
+  animation-delay: calc(100ms + min(var(--i, 0), 8) * var(--duration-stagger));
+}
+
+/* Batang grafik tumbuh dari nol saat halaman dibuka. */
+@keyframes aui-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes aui-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+.aui-grow-x {
+  transform-origin: left;
+  animation: aui-grow-x var(--duration-very-slow) var(--ease-smooth-out) both;
+  animation-delay: calc(150ms + min(var(--i, 0), 6) * var(--duration-stagger));
+}
+.aui-grow-y {
+  transform-origin: bottom;
+  animation: aui-grow-y var(--duration-very-slow) var(--ease-smooth-out) both;
+  /* 30 kolom: 8ms per kolom supaya total tetap ±240ms */
+  animation-delay: calc(150ms + var(--i, 0) * 8ms);
+}
+
+/* Judul yang muncul per kata (affectUI Text Reveal) disamakan dengan skala di atas. */
+.ui-trv.ui-trv {
+  --ui-trv-blur: var(--blur-medium);
+  --ui-trv-rise: var(--distance-medium);
+}
+
+/*
+ * Dropdown affectUI (src/components/affectui/select.tsx) bertema LaporWarga: putih dengan aksen hijau,
+ * tinggi, sudut, dan cincin fokusnya sama dengan isian lain (field() di ui.tsx).
+ */
+.ui-selc.ui-selc {
+  --ui-selc-title: var(--color-ink);
+  --ui-selc-ink: var(--color-ink);
+  --ui-selc-subtle: var(--color-ink-subtle);
+  --ui-selc-faint: var(--color-ink-subtle);
+  --ui-selc-icon: var(--color-ink-subtle);
+  --ui-selc-surface: rgb(255 255 255 / 0.85);
+  --ui-selc-menu: #ffffff;
+  --ui-selc-glow: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+  --ui-selc-shadow: 0 0 0 1px var(--color-line);
+  --ui-selc-shadow-hover: 0 0 0 1px color-mix(in srgb, var(--color-brand-500) 45%, var(--color-line));
+  --ui-selc-shadow-open: 0 0 0 1px var(--color-brand-500), 0 0 0 4px color-mix(in srgb, var(--color-brand-500) 15%, transparent);
+  --ui-selc-shadow-menu: 0 0 0 1px rgb(16 22 20 / 0.08), 0 12px 32px -8px rgb(16 22 20 / 0.18), 0 2px 6px -2px rgb(16 22 20 / 0.06);
+  --ui-selc-focus: var(--color-brand-500);
+  --ui-selc-ease: var(--ease-smooth-out);
+  --radius: 0.75rem;
+}
+.ui-selc.ui-selc[data-size="md"] { --h: 46px; --px: 14px; --fs: 15px; }
+.ui-selc.ui-selc[data-size="sm"] { --h: 44px; --px: 12px; --fs: 14px; }
+.ui-selc.ui-selc .ui-selc__trigger:focus-visible { outline: none; box-shadow: var(--ui-selc-shadow-open); }
+.ui-selc.ui-selc .ui-selc__trigger:disabled { background: var(--color-neutral-100); }
+.ui-selc.ui-selc .ui-selc__option { min-height: 36px; font-size: 14px; }
+.ui-selc.ui-selc .ui-selc__option[aria-selected="true"] { color: var(--color-brand-700); }
+.ui-selc.ui-selc .ui-selc__check { color: var(--color-brand-600); }
+/* Nama pilihan yang panjang (mis. nama dinas) turun baris, tidak terpotong "…". */
+.ui-selc.ui-selc .ui-selc__option-label { white-space: normal; overflow-wrap: anywhere; }
+/* Daftar pilihan ada di top layer, di luar .ui-selc, jadi diberi tema langsung. */
+.ui-selc__list.ui-selc__list { min-width: 12rem; border-radius: 14px; font-family: var(--aui-font); }
+
+/* Kurangi gerakan: semua animasi masuk dilewati, konten langsung tampil tanpa menunggu jeda. */
+@media (prefers-reduced-motion: reduce) {
+  .aui-rise,
+  .aui-stagger > :not(.aui-stagger, .aui-still),
+  .aui-sidebar-in,
+  .aui-sidebar-in .aui-nav-item,
+  .aui-grow-x,
+  .aui-grow-y {
+    animation: none;
+  }
 }
 
 body {

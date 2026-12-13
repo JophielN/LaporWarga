@@ -1,9 +1,15 @@
+import type { CSSProperties, ReactNode } from "react";
+
 // Grafik sederhana tanpa library: satu seri per grafik, satu warna (brand),
 // tooltip saat hover, dan tabel data untuk pembaca layar / salin angka.
 
-export function KpiTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+/** Kotak angka. `index` mengatur urutan animasi masuk (motion gaya affectUI). */
+export function KpiTile({ label, value, hint, index }: { label: string; value: ReactNode; hint?: string; index?: number }) {
   return (
-    <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+    <div
+      className={`rounded-2xl border border-black/5 bg-white p-5 shadow-sm ${index !== undefined ? "aui-rise" : ""}`}
+      style={index !== undefined ? ({ "--i": index } as CSSProperties) : undefined}
+    >
       <p className="text-sm text-neutral-600">{label}</p>
       <p className="mt-1 text-3xl font-bold tracking-tight text-neutral-900">{value}</p>
       {hint && <p className="mt-1 text-xs text-neutral-500">{hint}</p>}
@@ -41,7 +47,7 @@ export function BarList({ title, rows, unit = "laporan" }: { title: string; rows
         <p className="text-sm text-neutral-500">Belum ada data.</p>
       ) : (
         <ul className="space-y-3">
-          {rows.map((r) => (
+          {rows.map((r, i) => (
             <li key={r.label} className="group" title={`${r.label}: ${r.value} ${unit}`}>
               <div className="mb-1 flex justify-between gap-3 text-sm">
                 <span className="truncate text-neutral-700">{r.label}</span>
@@ -49,8 +55,8 @@ export function BarList({ title, rows, unit = "laporan" }: { title: string; rows
               </div>
               <div className="h-2.5 rounded-full bg-neutral-100">
                 <div
-                  className="h-full rounded-full transition-[filter] group-hover:brightness-110"
-                  style={{ width: `${(r.value / max) * 100}%`, minWidth: r.value > 0 ? 6 : 0, background: r.color ?? "var(--color-brand-600)" }}
+                  className="aui-grow-x h-full rounded-full transition-[filter] group-hover:brightness-110"
+                  style={{ width: `${(r.value / max) * 100}%`, minWidth: r.value > 0 ? 6 : 0, background: r.color ?? "var(--color-brand-600)", "--i": i } as CSSProperties}
                 />
               </div>
             </li>
@@ -90,11 +96,11 @@ export function DailyColumns({ title, rows, unit = "laporan" }: { title: string;
             <div key={t} className="absolute inset-x-0 border-t border-neutral-100" style={{ bottom: `${(t / top) * 100}%` }} aria-hidden />
           ))}
           <div className="absolute inset-0 flex items-end gap-[2px]">
-            {rows.map((r) => (
+            {rows.map((r, i) => (
               <div key={r.label} className="group relative flex h-full flex-1 items-end">
                 <div
-                  className="w-full rounded-t-[3px] bg-brand-600 group-hover:bg-brand-500"
-                  style={{ height: `${(r.value / top) * 100}%`, minHeight: r.value > 0 ? 3 : 0 }}
+                  className="aui-grow-y w-full rounded-t-[3px] bg-brand-600 group-hover:bg-brand-500"
+                  style={{ height: `${(r.value / top) * 100}%`, minHeight: r.value > 0 ? 3 : 0, "--i": i } as CSSProperties}
                 />
                 {/* Area hover setinggi grafik supaya mudah disentuh */}
                 <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-900 px-2 py-1 text-xs text-white shadow group-hover:block">

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { TextReveal } from "@/components/affectui/text-reveal";
 
 /* Gaya "Utas Warga": panel kaca (kelas `glass`) di atas peta, sudut membulat, hijau untuk aksi. */
 
@@ -31,12 +32,19 @@ export function TicketStamp({ code, size = "sm", label }: { code: string; size?:
   );
 }
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+export function PageHeader({ title, subtitle, action }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="glass mb-5 flex flex-wrap items-end justify-between gap-4 rounded-2xl px-5 py-4">
+    <div className="aui-still glass mb-5 flex flex-wrap items-end justify-between gap-4 rounded-2xl px-5 py-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-ink-muted">{subtitle}</p>}
+        {/* Teks biasa muncul per kata seperti di Dashboard; elemen lain ditampilkan apa adanya. */}
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
+          {typeof title === "string" ? <TextReveal as="span" text={title} duration={500} /> : title}
+        </h1>
+        {subtitle && (
+          <p className="mt-0.5 text-ink-muted">
+            {typeof subtitle === "string" ? <TextReveal as="span" text={subtitle} duration={500} delay={80} /> : subtitle}
+          </p>
+        )}
       </div>
       {action}
     </div>
@@ -44,8 +52,8 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 }
 
 /** Panel kaca. */
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`glass rounded-2xl ${className}`}>{children}</div>;
+export function Card({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <div className={`glass rounded-2xl ${className}`} style={style}>{children}</div>;
 }
 
 /** Judul bagian kecil. */

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { CategoryForm } from "@/components/admin-forms";
 import { Card, PageHeader } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Kategori · Admin" };
+export const metadata: Metadata = { title: "Kategori (admin)" };
 
 export default async function AdminCategoriesPage() {
   await requireUser("admin");
@@ -14,7 +14,7 @@ export default async function AdminCategoriesPage() {
   ]);
 
   return (
-    <main className="pb-10">
+    <main className="aui-stagger pb-10">
       <PageHeader title="Kategori laporan" subtitle="Atur kategori yang bisa dipilih warga, dinas penanggung jawab, dan target respons." />
 
       <Card className="mb-8 p-5">

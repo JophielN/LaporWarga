@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { CreateAreaForm } from "@/components/admin-forms";
 import { Card, PageHeader } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Wilayah · Admin" };
+export const metadata: Metadata = { title: "Wilayah (admin)" };
 
 export default async function AdminAreasPage() {
   await requireUser("admin");
@@ -17,7 +17,7 @@ export default async function AdminAreasPage() {
   const kecamatan = areas.filter((a) => a.type === "KECAMATAN");
 
   return (
-    <main className="pb-10">
+    <main className="aui-stagger pb-10">
       <PageHeader title="Wilayah" subtitle="Kecamatan → kelurahan → RW. Kelurahan dipakai warga saat melapor." />
 
       <Card className="mb-8 p-5">
@@ -29,7 +29,7 @@ export default async function AdminAreasPage() {
         {kecamatan.map((k) => (
           <Card key={k.id} className="p-5">
             <h2 className="font-semibold text-neutral-900">
-              {k.name} <span className="text-sm font-normal text-neutral-500">· {childrenOf(k.id).length} kelurahan</span>
+              {k.name} <span className="text-sm font-normal text-neutral-500">({childrenOf(k.id).length} kelurahan)</span>
             </h2>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {childrenOf(k.id).map((kel) => (

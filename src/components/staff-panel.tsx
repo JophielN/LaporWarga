@@ -4,6 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { assignReport, changeStatus, setReportVisibility, type StaffFormState } from "@/app/actions/staff";
 import { compressImage } from "@/lib/image-client";
 import { btn, field } from "@/components/ui";
+import { Select } from "@/components/affectui/select";
 import { NEXT_STATUS, NOTE_REQUIRED, PROOF_REQUIRED, STATUS_ACTION, type StatusCode } from "@/lib/status";
 
 type Officer = { id: number; name: string };
@@ -184,12 +185,14 @@ function AssignForm({
       {viewer.role === "admin" ? (
         <form action={action} className="flex gap-2">
           <input type="hidden" name="reportId" value={reportId} />
-          <select name="assigneeId" defaultValue={assignee?.id ?? ""} aria-label="Pilih petugas" className={inputCls}>
-            <option value="">Belum ditugaskan</option>
-            {officers.map((o) => (
-              <option key={o.id} value={o.id}>{o.name}</option>
-            ))}
-          </select>
+          <Select
+            name="assigneeId"
+            aria-label="Pilih petugas"
+            size="sm"
+            className="flex-1"
+            defaultValue={String(assignee?.id ?? "")}
+            options={[{ value: "", label: "Belum ditugaskan" }, ...officers.map((o) => ({ value: String(o.id), label: o.name }))]}
+          />
           <button disabled={pending} className={btn({ variant: "dark", size: "sm", className: "shrink-0" })}>
             Simpan
           </button>

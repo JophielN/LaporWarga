@@ -8,17 +8,7 @@ import { compressImage } from "@/lib/image-client";
 import { btn, field } from "@/components/ui";
 
 type Category = { id: number; name: string; icon: string | null; description: string | null };
-type Area = { id: number; name: string };
 type Photo = { file: File; url: string };
-
-/** "Kelurahan Mekarsari" / "Desa Mekarsari" / "Mekarsari" -> "mekarsari" */
-function normalizeArea(name: string) {
-  return name
-    .toLowerCase()
-    .replace(/^(kelurahan|kel.|desa|ds.)s+/, "")
-    .replace(/s+/g, " ")
-    .trim();
-}
 
 const MAX_PHOTOS = 3;
 function FieldError({ msg }: { msg?: string }) {
@@ -39,13 +29,14 @@ function Section({ step, title, children }: { step: number; title: string; child
 
 const inputCls = field();
 
-export function ReportForm({ categories, areas }: { categories: Category[]; areas: Area[] }) {
+export function ReportForm({ categories }: { categories: Category[] }) {
   const [state, formAction, pending] = useActionState(createReport, undefined);
 
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [areaId, setAreaId] = useState("");
+  // Kelurahan hanya ditampilkan; server menentukannya sendiri dari titik peta saat laporan dikirim.
+  const [area, setArea] = useState<{ kelurahan: string | null; kecamatan: string | null } | null>(null);
   const [address, setAddress] = useState("");
   const [location, setLocation] = useState<LatLng | null>(null);
   const [flyTo, setFlyTo] = useState<LatLng | null>(null);
@@ -53,9 +44,8 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
-  // Alamat & kelurahan diisi otomatis dari peta sampai warga mengubahnya sendiri.
+  // Alamat diisi otomatis dari peta sampai warga mengubahnya sendiri.
   const [addressTouched, setAddressTouched] = useState(false);
-  const [areaTouched, setAreaTouched] = useState(false);
   const [geoBusy, setGeoBusy] = useState(false);
   const [geoNote, setGeoNote] = useState<string | null>(null);
   const [geoFailed, setGeoFailed] = useState(false);
@@ -165,18 +155,17 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
           res = await fetch(url, { signal: ctrl.signal });
         }
         if (!res.ok) throw new Error();
-        const data = (await res.json()) as { address: string; areaCandidates: string[] };
+        const data = (await res.json()) as { address: string; kelurahan: string | null; kecamatan: string | null };
         if (!addressTouched && data.address) setAddress(data.address);
-        const wanted = data.areaCandidates.map(normalizeArea);
-        const match = areas.find((a) => wanted.includes(normalizeArea(a.name)));
-        if (!areaTouched) setAreaId(match ? String(match.id) : "");
+        setArea({ kelurahan: data.kelurahan, kecamatan: data.kecamatan });
         setGeoNote(
-          match
-            ? `Alamat dan kelurahan diisi otomatis dari peta.`
-            : `Alamat diisi otomatis dari peta. Kelurahannya tidak ada di daftar, pilih yang paling dekat.`,
+          data.kelurahan
+            ? "Alamat dan kelurahan diisi otomatis dari peta."
+            : "Kelurahan tidak dikenali di titik ini. Geser pin ke lokasi pemukiman terdekat.",
         );
       } catch {
         if (!ctrl.signal.aborted) {
+          setArea(null);
           setGeoFailed(true);
           setGeoNote("Alamat belum bisa dicari otomatis. Isi patokan secara manual, atau");
         }
@@ -188,14 +177,13 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [location, addressTouched, areaTouched, areas, geoRetry]);
+  }, [location, addressTouched, geoRetry]);
 
   function validate() {
     const e: Record<string, string> = {};
     if (!categoryId) e.categoryId = "Pilih kategori";
     if (title.trim().length < 5) e.title = "Judul minimal 5 karakter";
     if (description.trim().length < 20) e.description = "Ceritakan kejadiannya minimal 20 karakter";
-    if (!areaId) e.areaId = "Pilih kelurahan";
     if (!location) e.latitude = "Tandai lokasi kejadian di peta";
     if (photos.length === 0) e.photos = "Lampirkan minimal 1 foto sebagai bukti";
     return e;
@@ -213,7 +201,6 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
     fd.set("categoryId", String(categoryId));
     fd.set("title", title);
     fd.set("description", description);
-    fd.set("areaId", areaId);
     fd.set("address", address);
     fd.set("latitude", String(location!.lat));
     fd.set("longitude", String(location!.lng));
@@ -223,7 +210,7 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form onSubmit={onSubmit} className="aui-stagger space-y-4" style={{ "--aui-delay": "80ms" } as React.CSSProperties} noValidate>
       {state?.message && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.message}
@@ -340,15 +327,21 @@ export function ReportForm({ categories, areas }: { categories: Category[]; area
         <FieldError msg={err("latitude") ?? err("longitude")} />
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div data-error={!!err("areaId")}>
-            <label htmlFor="areaId" className="mb-1.5 block text-sm font-medium text-neutral-800">Kelurahan</label>
-            <select id="areaId" value={areaId} onChange={(e) => { setAreaId(e.target.value); setAreaTouched(true); }} className={inputCls}>
-              <option value="">Pilih kelurahan…</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
-            <FieldError msg={err("areaId")} />
+          <div>
+            <p className="mb-1.5 block text-sm font-medium text-neutral-800">Kelurahan</p>
+            {/* Mengikuti titik di peta; tidak perlu dipilih. */}
+            <div className="flex min-h-[2.75rem] flex-col justify-center rounded-xl border border-black/10 bg-neutral-50 px-3.5 py-2" aria-live="polite">
+              {geoBusy ? (
+                <span className="text-sm text-neutral-500">Mencari dari titik peta…</span>
+              ) : area?.kelurahan ? (
+                <>
+                  <span className="text-sm font-medium text-neutral-900">{area.kelurahan}</span>
+                  {area.kecamatan && <span className="text-xs text-neutral-500">{area.kecamatan}</span>}
+                </>
+              ) : (
+                <span className="text-sm text-neutral-500">{location ? "Belum dikenali" : "Tandai lokasi di peta dulu"}</span>
+              )}
+            </div>
           </div>
           <div>
             <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-neutral-800">Patokan / alamat (opsional)</label>
