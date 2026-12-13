@@ -229,6 +229,29 @@
 /* Daftar pilihan ada di top layer, di luar .ui-selc, jadi diberi tema langsung. */
 .ui-selc__list.ui-selc__list { min-width: 12rem; border-radius: 14px; font-family: var(--aui-font); }
 
+/* Dialog affectUI (src/components/affectui/dialog.tsx) bertema LaporWarga: kartu putih, tombol hijau, merah untuk hapus. */
+.ui-dlgc.ui-dlgc {
+  --ui-dlgc-scrim: rgb(10 36 28 / 0.35);
+  --ui-dlgc-strong: var(--color-ink);
+  --ui-dlgc-ink: var(--color-ink);
+  --ui-dlgc-text: var(--color-ink-subtle);
+  --ui-dlgc-solid: var(--color-brand-600);
+  --ui-dlgc-solid-hover: var(--color-brand-700);
+  --ui-dlgc-on-solid: #ffffff;
+  --ui-dlgc-danger: #ffffff;
+  --ui-dlgc-danger-bg: var(--color-st-ditolak);
+  --ui-dlgc-danger-bg-hover: color-mix(in srgb, var(--color-st-ditolak) 85%, black);
+  --ui-dlgc-btn-shadow: 0 0 0 1px var(--color-line);
+  --ui-dlgc-btn-shadow-hover: 0 0 0 1px color-mix(in srgb, var(--color-brand-500) 45%, var(--color-line));
+  --ui-dlgc-focus: var(--color-brand-500);
+  --ui-dlgc-ease: var(--ease-smooth-out);
+  font-size: 14px;
+  line-height: 22px;
+}
+.ui-dlgc.ui-dlgc .ui-dlgc__panel { border-radius: 20px; }
+.ui-dlgc.ui-dlgc .ui-dlgc__title { font-size: 17px; line-height: 24px; font-weight: 600; }
+.ui-dlgc.ui-dlgc .ui-dlgc__btn { height: 40px; padding: 0 16px; border-radius: 12px; font-weight: 600; }
+
 /* Kurangi gerakan: semua animasi masuk dilewati, konten langsung tampil tanpa menunggu jeda. */
 @media (prefers-reduced-motion: reduce) {
   .aui-rise,

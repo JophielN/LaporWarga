@@ -1,7 +1,8 @@
 // Service worker LaporWarga.
 // Sengaja minimal: halaman selalu diambil dari jaringan (data laporan harus terbaru
 // dan banyak halaman bergantung pada login). Saat offline, tampilkan offline.html.
-const CACHE = "laporwarga-v1";
+// Naikkan versinya setiap offline.html berubah, supaya HP yang sudah memasang aplikasi ikut mendapat versi baru.
+const CACHE = "laporwarga-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
