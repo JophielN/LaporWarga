@@ -41,8 +41,8 @@ export default async function OfficerPage({ searchParams }: PageProps<"/petugas"
     prisma.report.count({ where }),
     prisma.report.findMany({
       where,
-      // Yang paling lama menunggu tampil paling atas.
-      orderBy: { createdAt: status === "AKTIF" ? "asc" : "desc" },
+      // Laporan terbaru tampil paling atas di semua tab.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       select: {
@@ -78,10 +78,11 @@ export default async function OfficerPage({ searchParams }: PageProps<"/petugas"
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
+    // Untuk admin halaman ini tampil di dalam panel admin (lihat layout.tsx), jadi jaraknya ikut panel.
+    <main className={`aui-stagger ${user.role === "admin" ? "pb-10" : "mx-auto max-w-6xl px-4 py-10"}`}>
       <PageHeader
         title="Antrian laporan"
-        subtitle={`${user.name} · ${user.roleLabel}. ${mineCount} laporan aktif ditugaskan ke kamu.`}
+        subtitle={`${user.name} (${user.roleLabel}). ${mineCount} laporan aktif ditugaskan ke kamu.`}
         action={
           <Link
             href={href(status, !mine)}
@@ -138,7 +139,7 @@ export default async function OfficerPage({ searchParams }: PageProps<"/petugas"
                       {r.title}
                     </Link>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-neutral-500">
-                      {r.category.name} · {r.area?.name ?? "-"} · {r._count.upvotes} dukungan
+                      {r.category.name}, {r.area?.name ?? "-"}, {r._count.upvotes} dukungan
                       {late && <span className="rounded bg-red-100 px-1.5 py-0.5 font-semibold text-red-700">Lewat {r.category.slaHours} jam</span>}
                       {!r.isPublic && <span className="rounded bg-neutral-200 px-1.5 py-0.5 font-semibold text-neutral-700">Disembunyikan</span>}
                       {r.category.isSensitive && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">Sensitif</span>}

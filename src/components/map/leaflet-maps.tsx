@@ -89,7 +89,7 @@ export function ReportsMap({ points, zoom = DEFAULT_ZOOM }: { points: MapPoint[]
               <p className="font-mono text-[11px] text-neutral-500">{p.ticketCode}</p>
               <p className="text-sm font-semibold leading-snug text-neutral-900">{p.title}</p>
               <p className="text-xs text-neutral-600">
-                {p.categoryName} · {p.statusName}
+                {p.categoryName}, {p.statusName}
               </p>
               <Link href={`/laporan/${p.ticketCode}`} className="inline-block pt-1 text-xs font-semibold text-brand-700">
                 Lihat detail →

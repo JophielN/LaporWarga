@@ -51,7 +51,7 @@ export default async function Home() {
       <section className="grid gap-5 md:grid-cols-[1.2fr_1fr]">
         <div className="glass-strong rounded-3xl p-5 sm:p-7">
           <p className="font-mono text-xs text-ink-subtle">
-            {district?.name ?? "Lingkunganmu"} · {active} aktif · {done} selesai
+            {district?.name ?? "Lingkunganmu"}: {active} aktif, {done} selesai
           </p>
           <h1 className="mt-3 text-[34px] font-semibold leading-[1.1] tracking-tight text-ink sm:text-5xl">Ada masalah di sekitarmu?</h1>
           <p className="mt-3 max-w-lg text-[17px] leading-relaxed text-ink-muted">

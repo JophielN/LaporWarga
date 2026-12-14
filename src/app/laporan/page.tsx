@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Select } from "@/components/affectui/select";
 import { prisma } from "@/lib/prisma";
 import { PUBLIC_REPORT_WHERE, reporterName } from "@/lib/reports";
 import { getCurrentUser } from "@/lib/dal";
@@ -150,18 +152,20 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
         <input name="q" defaultValue={q} placeholder="Cari judul atau nomor tiket" aria-label="Cari laporan" className={field({ size: "sm", className: "min-h-11 pl-10" })} />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <select name="kategori" defaultValue={kategori} aria-label="Kategori" className={field({ size: "sm", className: "min-h-11" })}>
-          <option value="">Semua kategori</option>
-          {categories.map((c) => (
-            <option key={c.slug} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
-        <select name="wilayah" defaultValue={wilayah} aria-label="Kelurahan" className={field({ size: "sm", className: "min-h-11" })}>
-          <option value="">Semua kelurahan</option>
-          {areas.map((a) => (
-            <option key={a.id} value={a.id}>{a.name}</option>
-          ))}
-        </select>
+        <Select
+          name="kategori"
+          size="sm"
+          aria-label="Kategori"
+          defaultValue={kategori ?? ""}
+          options={[{ value: "", label: "Semua kategori" }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]}
+        />
+        <Select
+          name="wilayah"
+          size="sm"
+          aria-label="Kelurahan"
+          defaultValue={wilayah ?? ""}
+          options={[{ value: "", label: "Semua kelurahan" }, ...areas.map((a) => ({ value: String(a.id), label: a.name }))]}
+        />
       </div>
       <div className="flex gap-2">
         <button className={btn({ size: "sm", className: "flex-1" })}>Terapkan</button>
@@ -188,7 +192,7 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
   return (
     <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-3 pb-10 pt-4 sm:px-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       {/* ---------- Utas laporan ---------- */}
-      <section aria-labelledby="feed-title" className="min-w-0 space-y-3">
+      <section aria-labelledby="feed-title" className="aui-stagger min-w-0 space-y-3">
         <h1 id="feed-title" className="sr-only">
           Laporan warga
         </h1>
@@ -245,7 +249,7 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
           })}
           {(activeCategory || activeArea) && (
             <Link href={hrefWith(current, { kategori: "", wilayah: "" })} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-brand-600 px-3.5 text-sm font-medium text-white">
-              {[activeCategory?.name, activeArea?.name].filter(Boolean).join(" · ")} <span aria-hidden>×</span>
+              {[activeCategory?.name, activeArea?.name].filter(Boolean).join(", ")} <span aria-hidden>×</span>
               <span className="sr-only">hapus saringan</span>
             </Link>
           )}
@@ -365,7 +369,7 @@ export default async function PublicReportsPage({ searchParams }: PageProps<"/la
 
       {/* ---------- Kolom kanan (layar lebar) ---------- */}
       <aside className="hidden lg:block">
-        <div className="sticky top-[84px] space-y-4">
+        <div className="aui-stagger sticky top-[84px] space-y-4" style={{ "--aui-delay": "120ms" } as CSSProperties}>
           <Card className="p-4">
             <SectionLabel className="mb-3">Cari dan saring</SectionLabel>
             {filterForm}

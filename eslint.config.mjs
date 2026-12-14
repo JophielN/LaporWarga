@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Komponen affectUI disalin apa adanya dari library-nya (lihat src/components/affectui/LICENSE).
+    "src/components/affectui/**",
   ]),
 ]);
 

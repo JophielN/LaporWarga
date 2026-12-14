@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { addComment, deleteComment, rateReport, toggleUpvote } from "@/app/actions/engagement";
 import { btn, field } from "@/components/ui";
+import { AlertDialog, Dialog } from "@/components/affectui/dialog";
 
 // ---------- Dukungan ----------
 
@@ -16,7 +17,7 @@ function UpvoteInner({ count, active, block }: { count: number; active: boolean;
       aria-pressed={active}
       className={btn({ variant: active ? "secondary" : "primary", block, className: active ? "text-brand-700 disabled:opacity-60" : "disabled:opacity-60" })}
     >
-      {active ? "Kamu mendukung" : "Saya juga alami"} · <span className="tabular-nums">{count}</span>
+      {active ? "Kamu mendukung" : "Saya juga alami"}<span className="ml-1.5 rounded-full bg-black/10 px-2 py-0.5 text-xs tabular-nums">{count}</span>
     </button>
   );
 }
@@ -37,7 +38,7 @@ export function UpvoteButton({
   if (mode === "guest") {
     return (
       <Link href="/masuk" className={btn({ block })} title="Masuk dulu untuk mendukung">
-        Saya juga alami · <span className="tabular-nums">{count}</span>
+        Saya juga alami<span className="ml-1.5 rounded-full bg-black/10 px-2 py-0.5 text-xs tabular-nums">{count}</span>
       </Link>
     );
   }
@@ -114,6 +115,7 @@ export function FeedUpvote({ reportId, count, active, mode }: { reportId: number
 /** Bagikan tautan laporan: pakai menu bagikan bawaan HP, atau salin tautan di desktop. */
 export function ShareButton({ path, title }: { path: string; title: string }) {
   const [copied, setCopied] = useState(false);
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
 
   async function share() {
     const url = new URL(path, window.location.origin).toString();
@@ -130,17 +132,37 @@ export function ShareButton({ path, title }: { path: string; title: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt("Salin tautan laporan:", url);
+      // Clipboard ditolak browser: tampilkan tautannya supaya bisa disalin manual.
+      setFallbackUrl(url);
     }
   }
 
   return (
+    <>
     <button type="button" onClick={share} aria-label="Bagikan laporan" className={`${ACTION_CLS} text-ink-subtle hover:text-ink`}>
       <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
       </svg>
       <span role="status" className={copied ? "text-xs" : "sr-only"}>{copied ? "Tautan disalin" : ""}</span>
     </button>
+    <Dialog
+      open={fallbackUrl !== null}
+      onOpenChange={(open) => !open && setFallbackUrl(null)}
+      title="Salin tautan laporan"
+      description="Tekan Ctrl+C (atau tahan lalu Salin di HP) untuk menyalin."
+      closeLabel="Tutup"
+      size="sm"
+    >
+      <input
+        readOnly
+        data-autofocus
+        value={fallbackUrl ?? ""}
+        onFocus={(e) => e.currentTarget.select()}
+        aria-label="Tautan laporan"
+        className="block w-full rounded-xl border border-line bg-white px-3 py-2.5 font-mono text-sm text-ink outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
+      />
+    </Dialog>
+    </>
   );
 }
 
@@ -187,15 +209,24 @@ export function CommentForm({ reportId }: { reportId: number }) {
 }
 
 export function DeleteCommentButton({ commentId }: { commentId: number }) {
+  const form = useRef<HTMLFormElement>(null);
   return (
-    <form
-      action={deleteComment}
-      onSubmit={(e) => {
-        if (!confirm("Hapus komentar ini?")) e.preventDefault();
-      }}
-    >
+    <form ref={form} action={deleteComment}>
       <input type="hidden" name="commentId" value={commentId} />
-      <button className="text-xs font-semibold text-ink-subtle hover:text-st-ditolak">Hapus</button>
+      {/* Konfirmasi dengan dialog bergaya aplikasi, bukan kotak confirm() bawaan browser. */}
+      <AlertDialog
+        trigger={
+          <button type="button" className="text-xs font-semibold text-ink-subtle hover:text-st-ditolak">
+            Hapus
+          </button>
+        }
+        title="Hapus komentar ini?"
+        description="Komentar akan hilang dari diskusi laporan dan tidak bisa dikembalikan."
+        cancelLabel="Batal"
+        confirmLabel="Hapus komentar"
+        danger
+        onConfirm={() => form.current?.requestSubmit()}
+      />
     </form>
   );
 }

@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { btn, field } from "@/components/ui";
+import { Select } from "@/components/affectui/select";
 import { createArea, createStaffUser, saveCategory, updateUser, type AdminFormState } from "@/app/actions/admin";
 import { MAX_SLA_HOURS } from "@/lib/status";
 
@@ -57,12 +58,13 @@ export function CategoryForm({ category, agencies }: { category?: CategoryRowDat
       </div>
       <div className="sm:col-span-2">
         <label className="mb-1 block text-xs font-medium text-neutral-500">Dinas</label>
-        <select name="agencyId" defaultValue={v?.agencyId ?? category?.agencyId ?? ""} className={inputCls}>
-          <option value="">-</option>
-          {agencies.map((a) => (
-            <option key={a.id} value={a.id}>{a.name}</option>
-          ))}
-        </select>
+        <Select
+          name="agencyId"
+          aria-label="Dinas"
+          size="sm"
+          defaultValue={String(v?.agencyId ?? category?.agencyId ?? "")}
+          options={[{ value: "", label: "Belum ada dinas" }, ...agencies.map((a) => ({ value: String(a.id), label: a.name }))]}
+        />
       </div>
       <div className="sm:col-span-2">
         <label htmlFor={`sla-${category?.id ?? "baru"}`} className="mb-1 block text-xs font-medium text-neutral-500">
@@ -116,19 +118,26 @@ export function CreateStaffForm({ areas }: { areas: AreaOption[] }) {
       </div>
       <div className="lg:col-span-1">
         <label className="mb-1 block text-xs font-medium text-neutral-500">Peran</label>
-        <select name="role" defaultValue={v?.role ?? "petugas"} className={inputCls}>
-          <option value="petugas">Petugas</option>
-          <option value="admin">Admin</option>
-        </select>
+        <Select
+          name="role"
+          aria-label="Peran"
+          size="sm"
+          defaultValue={String(v?.role ?? "petugas")}
+          options={[
+            { value: "petugas", label: "Petugas" },
+            { value: "admin", label: "Admin" },
+          ]}
+        />
       </div>
       <div className="lg:col-span-1">
         <label className="mb-1 block text-xs font-medium text-neutral-500">Wilayah tugas</label>
-        <select name="areaId" defaultValue={v?.areaId ?? ""} className={inputCls}>
-          <option value="">-</option>
-          {areas.map((a) => (
-            <option key={a.id} value={a.id}>{a.name}</option>
-          ))}
-        </select>
+        <Select
+          name="areaId"
+          aria-label="Wilayah tugas"
+          size="sm"
+          defaultValue={String(v?.areaId ?? "")}
+          options={[{ value: "", label: "Tidak ada" }, ...areas.map((a) => ({ value: String(a.id), label: a.name }))]}
+        />
       </div>
       <div className="flex items-end lg:col-span-1 lg:pt-5">
         <button disabled={pending} className={`${btnCls} w-full`}>{pending ? "Membuat…" : "Buat akun"}</button>
@@ -145,11 +154,20 @@ export function UserRowForm({ user, isSelf }: { user: { id: number; role: string
   return (
     <form action={action} onChange={() => setDirty(true)} className="flex flex-wrap items-center justify-end gap-2">
       <input type="hidden" name="userId" value={user.id} />
-      <select name="role" defaultValue={user.role} aria-label="Peran" className="rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm">
-        <option value="warga">Warga</option>
-        <option value="petugas">Petugas</option>
-        <option value="admin">Admin</option>
-      </select>
+      {/* Pilihan dropdown tidak memicu onChange form, jadi tandai berubah dari sini. */}
+      <Select
+        name="role"
+        aria-label="Peran"
+        size="sm"
+        className="w-32"
+        defaultValue={user.role}
+        onChange={() => setDirty(true)}
+        options={[
+          { value: "warga", label: "Warga" },
+          { value: "petugas", label: "Petugas" },
+          { value: "admin", label: "Admin" },
+        ]}
+      />
       <label className="flex items-center gap-1.5 text-sm text-neutral-700">
         <input type="checkbox" name="isActive" defaultChecked={user.isActive} className="size-4 accent-brand-600" />
         Aktif
@@ -189,19 +207,21 @@ export function CreateAreaForm({ parents }: { parents: { id: number; name: strin
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-4 sm:items-start">
       <div>
         <label className="mb-1 block text-xs font-medium text-neutral-500">Jenis</label>
-        <select
+        <Select
           name="type"
+          aria-label="Jenis"
+          size="sm"
           value={type}
-          onChange={(e) => {
-            setType(e.target.value);
+          onChange={(next) => {
+            setType(next as typeof type);
             setParentId("");
           }}
-          className={inputCls}
-        >
-          <option value="KECAMATAN">Kecamatan</option>
-          <option value="KELURAHAN">Kelurahan</option>
-          <option value="RW">RW</option>
-        </select>
+          options={[
+            { value: "KECAMATAN", label: "Kecamatan" },
+            { value: "KELURAHAN", label: "Kelurahan" },
+            { value: "RW", label: "RW" },
+          ]}
+        />
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-neutral-500">Nama</label>
@@ -216,12 +236,16 @@ export function CreateAreaForm({ parents }: { parents: { id: number; name: strin
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-neutral-500">Induk</label>
-        <select name="parentId" disabled={!parentType} value={parentId} onChange={(e) => setParentId(e.target.value)} className={inputCls}>
-          <option value="">{parentType ? `Pilih ${parentType.toLowerCase()}…` : "Tidak ada"}</option>
-          {options.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
+        <Select
+          name="parentId"
+          aria-label="Induk"
+          size="sm"
+          disabled={!parentType}
+          value={parentId || null}
+          onChange={setParentId}
+          placeholder={parentType ? `Pilih ${parentType.toLowerCase()}…` : "Tidak ada"}
+          options={options.map((p) => ({ value: String(p.id), label: p.name }))}
+        />
         <Err state={state} name="parentId" />
       </div>
       <div className="sm:pt-5">

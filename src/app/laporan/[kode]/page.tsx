@@ -72,7 +72,7 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
   const commentAuthor = (c: (typeof report.comments)[number]) => {
     if (c.user.role.name !== "warga") return c.user.name;
     if (c.userId === report.userId) {
-      return report.isAnonymous && !isStaff && !isOwner ? "Pelapor (anonim)" : `${c.user.name} · pelapor`;
+      return report.isAnonymous && !isStaff && !isOwner ? "Pelapor (anonim)" : `${c.user.name} (pelapor)`;
     }
     return c.user.name;
   };
@@ -145,7 +145,7 @@ export default async function ReportDetailPage({ params, searchParams }: PagePro
                 <StatusBadge code={report.status.code} name={report.status.name} />
                 {!rejected && report.status.code !== "SELESAI" && (
                   <span className="font-mono text-xs text-ink-subtle">
-                    hari ke-{ageDays + 1} · target {report.category.slaHours} jam
+                    hari ke-{ageDays + 1}, target {report.category.slaHours} jam
                   </span>
                 )}
                 <span className="text-xs font-medium text-brand-700">#{report.category.name.replace(/[^A-Za-z0-9]+/g, "")}</span>

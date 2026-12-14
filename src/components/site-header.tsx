@@ -17,7 +17,7 @@ export function Wordmark() {
   );
 }
 
-const navLink = "rounded-lg px-2.5 py-2 text-[15px] font-medium text-ink-muted hover:bg-black/5 hover:text-ink";
+const navLink = "rounded-lg px-3 py-2 text-[15px] font-medium text-ink-muted hover:bg-black/5 hover:text-ink";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
@@ -27,13 +27,13 @@ export async function SiteHeader() {
   return (
     <>
       <header className="glass-strong sticky top-0 z-30 border-x-0 border-t-0 !border-b-black/5">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+        <div className="flex h-16 w-full items-center justify-between gap-6 px-4 lg:px-8">
           <Link href="/" aria-label="LaporWarga, beranda">
             <Wordmark />
           </Link>
 
           {/* Desktop */}
-          <nav className="hidden items-center gap-2 whitespace-nowrap md:flex" aria-label="Utama">
+          <nav className="hidden items-center gap-3 whitespace-nowrap md:flex lg:gap-6" aria-label="Utama">
             <Link href="/laporan" className={navLink}>Laporan publik</Link>
             {user && home && (
               <Link href={home} className={navLink}>{user.role === "warga" ? "Laporan saya" : "Dashboard"}</Link>
@@ -44,8 +44,8 @@ export async function SiteHeader() {
             {user ? (
               <>
                 <BellLink unread={unread} />
-                <span className="px-1 text-sm text-ink-subtle">
-                  {user.name} · <span className="font-semibold text-brand-700">{user.roleLabel}</span>
+                <span className="flex items-center gap-2 px-1 text-sm text-ink-subtle">
+                  {user.name} <span className="font-semibold text-brand-700">{user.roleLabel}</span>
                 </span>
                 <form action={logout}>
                   <button className={btn({ variant: "ghost", size: "sm" })}>Keluar</button>

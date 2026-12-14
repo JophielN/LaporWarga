@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export default async function MyReportsPage() {
   });
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
+    <main className="aui-stagger mx-auto max-w-4xl px-4 py-10">
       <PageHeader
         title={`Halo, ${user.name.split(" ")[0]}`}
         subtitle={`Kamu punya ${reports.length} laporan.`}
@@ -45,7 +46,7 @@ export default async function MyReportsPage() {
           </Link>
         </Card>
       ) : (
-        <ul className="space-y-3">
+        <ul className="aui-stagger space-y-3" style={{ "--aui-delay": "80ms" } as CSSProperties}>
           {reports.map((r) => (
             <li key={r.id}>
               <Link href={`/laporan/${r.ticketCode}`} className="block">
@@ -54,8 +55,8 @@ export default async function MyReportsPage() {
                   <p className="font-mono text-xs text-neutral-500">{r.ticketCode}</p>
                   <h2 className="mt-1 font-semibold text-neutral-900">{r.title}</h2>
                   <p className="mt-1 text-sm text-neutral-600">
-                    <span aria-hidden>{r.category.icon}</span> {r.category.name} · {r.area?.name ?? "Tanpa wilayah"}
-                    {r.address ? ` · ${r.address}` : ""}
+                    <span aria-hidden>{r.category.icon}</span> {r.category.name}, {r.area?.name ?? "Tanpa wilayah"}
+                    {r.address ? `, ${r.address}` : ""}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2">

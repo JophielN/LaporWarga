@@ -6,7 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { CreateStaffForm, UserRowForm } from "@/components/admin-forms";
 import { Card, PageHeader, formatDate } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Pengguna · Admin" };
+export const metadata: Metadata = { title: "Pengguna (admin)" };
 
 const ROLE_TABS = [
   { key: "", label: "Semua" },
@@ -52,7 +52,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   ]);
 
   return (
-    <main className="pb-10">
+    <main className="aui-stagger pb-10">
       <PageHeader title="Pengguna" subtitle="Buat akun petugas, ubah peran, atau nonaktifkan akun." />
 
       <Card className="mb-8 p-5">
